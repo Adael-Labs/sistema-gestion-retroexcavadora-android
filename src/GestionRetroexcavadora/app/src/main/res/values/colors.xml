@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg_dark_primary">#14171D</color>
+    <color name="bg_card_dark">#1F242D</color>
+    <color name="bg_input_dark">#282E3A</color>
+    <color name="border_subtle">#323946</color>
+
+    <color name="amber_primary">#F59E0B</color>
+    <color name="amber_dark">#D97706</color>
+    <color name="steel_blue">#3B82F6</color>
+    <color name="emerald_ok">#10B981</color>
+    <color name="red_pending">#EF4444</color>
+
+    <color name="text_primary">#F8FAFC</color>
+    <color name="text_secondary">#94A3B8</color>
+    <color name="text_on_amber">#111827</color>
+</resources>

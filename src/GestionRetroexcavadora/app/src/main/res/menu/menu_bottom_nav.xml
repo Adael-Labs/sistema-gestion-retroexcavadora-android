@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<menu xmlns:android="http://schemas.android.com/apk/res/android">
+    <item
+        android:id="@+id/nav_panel"
+        android:icon="@android:drawable/ic_menu_today"
+        android:title="Panel" />
+    <item
+        android:id="@+id/nav_clientes"
+        android:icon="@android:drawable/ic_menu_myplaces"
+        android:title="Clientes" />
+    <item
+        android:id="@+id/nav_reportes"
+        android:icon="@android:drawable/ic_menu_edit"
+        android:title="Reportes" />
+    <item
+        android:id="@+id/nav_historial"
+        android:icon="@android:drawable/ic_menu_recent_history"
+        android:title="Historial" />
+    <item
+        android:id="@+id/nav_balance"
+        android:icon="@android:drawable/ic_menu_sort_by_size"
+        android:title="Balance" />
+</menu>

@@ -1,0 +1,163 @@
+<?xml version="1.0" encoding="utf-8"?>
+<ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:app="http://schemas.android.com/apk/res-auto"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@color/bg_dark_primary"
+    android:fillViewport="true">
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="vertical"
+        android:padding="16dp">
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="EMISIÓN DE DOCUMENTOS Y PDF — TMG"
+            android:textColor="@color/amber_primary"
+            android:textSize="13sp"
+            android:textStyle="bold" />
+
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Cliente"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <Spinner
+            android:id="@+id/spClienteHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="4dp"
+            android:background="@color/bg_input_dark"
+            android:paddingHorizontal="12dp" />
+
+        <!-- Filtro rápido por mes (MM/yyyy) -->
+        <EditText
+            android:id="@+id/etMesAnioHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_input_dark"
+            android:hint="Período mensual (MM/yyyy, ej: 11/2026)"
+            android:inputType="text"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
+
+        <!-- Filtro por rango en calendario -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_card_dark"
+            android:orientation="vertical"
+            android:padding="12dp">
+
+            <TextView
+                android:id="@+id/tvRangoCalendarioHistorial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Rango calendario: sin seleccionar (usa MM/yyyy o elige rango)"
+                android:textColor="@color/text_secondary"
+                android:textSize="12sp" />
+
+            <Button
+                android:id="@+id/btnSeleccionarRangoHistorial"
+                android:layout_width="match_parent"
+                android:layout_height="44dp"
+                android:layout_marginTop="8dp"
+                android:backgroundTint="@color/bg_input_dark"
+                android:text="Elegir Rango en Calendario"
+                android:textColor="@color/amber_primary"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <!-- Tipo de documento a emitir -->
+        <TextView
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:text="Tipo de documento"
+            android:textColor="@color/text_secondary"
+            android:textSize="12sp" />
+
+        <RadioGroup
+            android:id="@+id/rgTipoDocumentoHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="4dp"
+            android:orientation="horizontal">
+
+            <RadioButton
+                android:id="@+id/rbFactura"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:buttonTint="@color/amber_primary"
+                android:text="Factura"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbBoleta"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1"
+                android:buttonTint="@color/amber_primary"
+                android:text="Boleta"
+                android:textColor="@color/text_primary" />
+
+            <RadioButton
+                android:id="@+id/rbComprobante"
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_weight="1.2"
+                android:buttonTint="@color/amber_primary"
+                android:checked="true"
+                android:text="Comprobante"
+                android:textColor="@color/text_primary" />
+        </RadioGroup>
+
+        <Button
+            android:id="@+id/btnCalcularEstado"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/amber_primary"
+            android:text="Calcular Estado de Pago"
+            android:textColor="@color/text_on_amber"
+            android:textStyle="bold" />
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@color/bg_card_dark"
+            android:orientation="vertical"
+            android:padding="14dp">
+
+            <TextView
+                android:id="@+id/tvResumenEstadoPago"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:text="Selecciona un cliente y período o rango para calcular."
+                android:textColor="@color/text_primary"
+                android:textSize="14sp" />
+        </LinearLayout>
+
+        <Button
+            android:id="@+id/btnGenerarPdf"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="10dp"
+            android:backgroundTint="@color/bg_input_dark"
+            android:text="Exportar Documento a PDF"
+            android:textColor="@color/amber_primary"
+            android:textStyle="bold" />
+
+    </LinearLayout>
+</ScrollView>
