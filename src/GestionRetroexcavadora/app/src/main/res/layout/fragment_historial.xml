@@ -12,18 +12,56 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:layout_width="wrap_content"
+        <!-- Bloque oscuro superior estilo banner -->
+        <LinearLayout
+            android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:text="EMISIÓN DE DOCUMENTOS Y PDF — TMG"
-            android:textColor="@color/amber_primary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
+            android:background="@color/tmg_header_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="40dp"
+                android:layout_height="40dp"
+                android:background="@color/tmg_amber"
+                android:gravity="center"
+                android:importantForAccessibility="no"
+                android:text="HS"
+                android:textColor="@color/tmg_text_white"
+                android:textSize="14sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="12dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="HISTORIAL Y FACTURACIÓN — TMG"
+                    android:textColor="@color/tmg_text_muted"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:layout_marginTop="2dp"
+                    android:text="EMISIÓN DE DOCUMENTOS Y PDF"
+                    android:textColor="@color/tmg_text_white"
+                    android:textSize="16sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+        </LinearLayout>
 
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:text="Cliente"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
@@ -53,15 +91,47 @@
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="8dp"
+            android:layout_marginTop="10dp"
             android:background="@color/bg_card_dark"
             android:orientation="vertical"
             android:padding="12dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:background="@color/tmg_header_dark"
+                android:gravity="center_vertical"
+                android:orientation="horizontal"
+                android:paddingHorizontal="12dp"
+                android:paddingVertical="10dp">
+
+                <TextView
+                    android:layout_width="32dp"
+                    android:layout_height="32dp"
+                    android:background="@color/tmg_amber"
+                    android:gravity="center"
+                    android:importantForAccessibility="no"
+                    android:text="RG"
+                    android:textColor="@color/tmg_text_white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_marginStart="10dp"
+                    android:layout_weight="1"
+                    android:text="FILTRO POR RANGO EN CALENDARIO"
+                    android:textColor="@color/tmg_text_white"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
 
             <TextView
                 android:id="@+id/tvRangoCalendarioHistorial"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
+                android:layout_marginTop="10dp"
                 android:text="Rango calendario: sin seleccionar (usa MM/yyyy o elige rango)"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
@@ -69,11 +139,11 @@
             <Button
                 android:id="@+id/btnSeleccionarRangoHistorial"
                 android:layout_width="match_parent"
-                android:layout_height="44dp"
-                android:layout_marginTop="8dp"
-                android:backgroundTint="@color/bg_input_dark"
+                android:layout_height="46dp"
+                android:layout_marginTop="10dp"
+                android:backgroundTint="@color/tmg_header_dark"
                 android:text="Elegir Rango en Calendario"
-                android:textColor="@color/amber_primary"
+                android:textColor="@color/tmg_amber"
                 android:textStyle="bold" />
         </LinearLayout>
 
@@ -81,7 +151,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:text="Tipo de documento"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />

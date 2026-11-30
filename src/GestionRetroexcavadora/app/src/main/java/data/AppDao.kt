@@ -1,29 +1,34 @@
 package cl.retroexcavadora.gestion.data
 
+import android.content.Context
 import androidx.room.Dao
+import androidx.room.Database
 import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
+import androidx.room.Room
+import androidx.room.RoomDatabase
+import androidx.room.TypeConverters
 import androidx.room.Update
-import cl.retroexcavadora.gestion.data.ClienteEntity
-import cl.retroexcavadora.gestion.data.ReporteConCliente
-import cl.retroexcavadora.gestion.data.ReporteDiarioEntity
 import kotlinx.coroutines.flow.Flow
 
 @Dao
-interface AppDao {
+interface TmgDao {
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarCliente(cliente: ClienteEntity): Long
 
     @Update
     suspend fun actualizarCliente(cliente: ClienteEntity)
 
+    @Delete
+    suspend fun eliminarCliente(cliente: ClienteEntity)
+
+    @Query("SELECT COUNT(*) FROM reportes_diarios WHERE clienteId = :clienteId")
+    suspend fun contarReportesDeCliente(clienteId: Long): Int
+
     @Query("SELECT * FROM clientes WHERE activo = 1 ORDER BY nombre ASC")
     fun observarClientesActivos(): Flow<List<ClienteEntity>>
-
-    @Query("SELECT * FROM clientes WHERE activo = 1 AND (nombre LIKE '%' || :filtro || '%' OR rut LIKE '%' || :filtro || '%') ORDER BY nombre ASC")
-    suspend fun buscarClientesActivos(filtro: String): List<ClienteEntity>
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarReporte(reporte: ReporteDiarioEntity): Long
@@ -46,19 +51,10 @@ interface AppDao {
         SELECT r.*, c.nombre AS clienteNombre, c.rut AS clienteRut
         FROM reportes_diarios r
         INNER JOIN clientes c ON r.clienteId = c.id
-        WHERE r.fechaMillis BETWEEN :fechaInicioMillis AND :fechaFinMillis
-        ORDER BY r.fechaMillis ASC, r.id ASC
-    """)
-    fun observarReportesPorRango(fechaInicioMillis: Long, fechaFinMillis: Long): Flow<List<ReporteConCliente>>
-
-    @Query("""
-        SELECT r.*, c.nombre AS clienteNombre, c.rut AS clienteRut
-        FROM reportes_diarios r
-        INNER JOIN clientes c ON r.clienteId = c.id
-        WHERE r.clienteId = :clienteId
+        WHERE r.fechaMillis BETWEEN :inicioMillis AND :finMillis
         ORDER BY r.fechaMillis DESC, r.id DESC
     """)
-    fun observarReportesPorCliente(clienteId: Long): Flow<List<ReporteConCliente>>
+    fun observarReportesPorRango(inicioMillis: Long, finMillis: Long): Flow<List<ReporteConCliente>>
 
     @Query("""
         SELECT r.*, c.nombre AS clienteNombre, c.rut AS clienteRut
@@ -66,11 +62,39 @@ interface AppDao {
         INNER JOIN clientes c ON r.clienteId = c.id
         WHERE r.clienteId = :clienteId
           AND r.fechaMillis BETWEEN :fechaInicioMillis AND :fechaFinMillis
-        ORDER BY r.fechaMillis ASC, r.id ASC
+        ORDER BY r.fechaMillis DESC, r.id DESC
     """)
     suspend fun obtenerReportesClienteRango(
         clienteId: Long,
         fechaInicioMillis: Long,
         fechaFinMillis: Long
     ): List<ReporteConCliente>
+}
+
+@Database(
+    entities = [ClienteEntity::class, ReporteDiarioEntity::class],
+    version = 2,
+    exportSchema = false
+)
+@TypeConverters(Converters::class)
+abstract class TmgDatabase : RoomDatabase() {
+    abstract fun tmgDao(): TmgDao
+
+    companion object {
+        @Volatile
+        private var INSTANCE: TmgDatabase? = null
+
+        fun getInstance(context: Context): TmgDatabase {
+            return INSTANCE ?: synchronized(this) {
+                INSTANCE ?: Room.databaseBuilder(
+                    context.applicationContext,
+                    TmgDatabase::class.java,
+                    "tmg_retroexcavadora.db"
+                )
+                    .fallbackToDestructiveMigration()
+                    .build()
+                    .also { INSTANCE = it }
+            }
+        }
+    }
 }

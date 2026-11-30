@@ -66,13 +66,51 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <!-- Bloque oscuro superior estilo banner -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="DATOS DE FAENA Y COBRO"
-                        android:textColor="#111827"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:background="@color/tmg_header_dark"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="14dp">
+
+                        <TextView
+                            android:layout_width="40dp"
+                            android:layout_height="40dp"
+                            android:background="@color/tmg_amber"
+                            android:gravity="center"
+                            android:importantForAccessibility="no"
+                            android:text="NR"
+                            android:textColor="@color/tmg_text_white"
+                            android:textSize="14sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="12dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:text="OPERACIÓN Y FACTURACIÓN — TMG"
+                                android:textColor="@color/tmg_text_muted"
+                                android:textSize="11sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="wrap_content"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="DATOS DE FAENA Y COBRO"
+                                android:textColor="@color/tmg_text_white"
+                                android:textSize="16sp"
+                                android:textStyle="bold" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <!-- Selector de Fecha (Calendario para hoy o retroactivo) -->
                     <com.google.android.material.textfield.TextInputLayout
@@ -80,7 +118,7 @@
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="14dp"
                         android:hint="Fecha del reporte (calendario)"
                         app:endIconDrawable="@android:drawable/ic_menu_my_calendar"
                         app:endIconMode="custom">
@@ -265,26 +303,55 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <TextView
+                    <!-- Bloque oscuro superior para control interno de petróleo -->
+                    <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:text="CONTROL INTERNO DE PETRÓLEO (USO DEL DUEÑO)"
-                        android:textColor="#111827"
-                        android:textSize="13sp"
-                        android:textStyle="bold" />
+                        android:background="@color/tmg_header_dark"
+                        android:gravity="center_vertical"
+                        android:orientation="horizontal"
+                        android:padding="12dp">
 
-                    <TextView
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="2dp"
-                        android:text="Solo se usa para ganancias y gastos internos. No aparece en el PDF del cliente."
-                        android:textColor="#6B7280"
-                        android:textSize="11sp" />
+                        <TextView
+                            android:layout_width="36dp"
+                            android:layout_height="36dp"
+                            android:background="@color/tmg_amber"
+                            android:gravity="center"
+                            android:importantForAccessibility="no"
+                            android:text="PT"
+                            android:textColor="@color/tmg_text_white"
+                            android:textSize="13sp"
+                            android:textStyle="bold" />
+
+                        <LinearLayout
+                            android:layout_width="0dp"
+                            android:layout_height="wrap_content"
+                            android:layout_marginStart="10dp"
+                            android:layout_weight="1"
+                            android:orientation="vertical">
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:text="CONTROL INTERNO DE PETRÓLEO (USO DEL DUEÑO)"
+                                android:textColor="@color/tmg_text_white"
+                                android:textSize="12sp"
+                                android:textStyle="bold" />
+
+                            <TextView
+                                android:layout_width="match_parent"
+                                android:layout_height="wrap_content"
+                                android:layout_marginTop="2dp"
+                                android:text="Solo se usa para ganancias y gastos internos. No aparece en el PDF del cliente."
+                                android:textColor="@color/tmg_text_muted"
+                                android:textSize="11sp" />
+                        </LinearLayout>
+                    </LinearLayout>
 
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
+                        android:layout_marginTop="12dp"
                         android:baselineAligned="false"
                         android:orientation="horizontal">
 

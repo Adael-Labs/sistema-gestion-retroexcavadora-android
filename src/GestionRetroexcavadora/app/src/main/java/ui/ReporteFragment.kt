@@ -22,6 +22,7 @@ import cl.retroexcavadora.gestion.pdf.FormatoCl
 import cl.retroexcavadora.gestion.pdf.PdfComprobanteGenerator
 import com.google.android.material.datepicker.MaterialDatePicker
 import kotlinx.coroutines.launch
+import java.util.Calendar
 import java.util.Locale
 import kotlin.math.roundToLong
 
@@ -35,7 +36,7 @@ class ReporteFragment : Fragment() {
 
     private var listaClientes: List<ClienteEntity> = emptyList()
     private var clienteSeleccionado: ClienteEntity? = null
-    private var fechaSeleccionadaMillis: Long = FormatoCl.inicioDiaUtc(System.currentTimeMillis())
+    private var fechaSeleccionadaMillis: Long = inicioDiaLocal(System.currentTimeMillis())
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -61,6 +62,26 @@ class ReporteFragment : Fragment() {
         configurarGuardado()
     }
 
+    private fun inicioDiaLocal(millis: Long): Long {
+        return Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 0)
+            set(Calendar.MINUTE, 0)
+            set(Calendar.SECOND, 0)
+            set(Calendar.MILLISECOND, 0)
+        }.timeInMillis
+    }
+
+    private fun finDiaLocal(millis: Long): Long {
+        return Calendar.getInstance().apply {
+            timeInMillis = millis
+            set(Calendar.HOUR_OF_DAY, 23)
+            set(Calendar.MINUTE, 59)
+            set(Calendar.SECOND, 59)
+            set(Calendar.MILLISECOND, 999)
+        }.timeInMillis
+    }
+
     private fun configurarSelectorFecha() {
         val abrirCalendario = {
             val picker = MaterialDatePicker.Builder.datePicker()
@@ -69,7 +90,7 @@ class ReporteFragment : Fragment() {
                 .build()
 
             picker.addOnPositiveButtonClickListener { selection ->
-                fechaSeleccionadaMillis = FormatoCl.inicioDiaUtc(selection)
+                fechaSeleccionadaMillis = inicioDiaLocal(selection)
                 binding.etFechaReporte.setText(FormatoCl.fecha(fechaSeleccionadaMillis))
             }
 
@@ -94,12 +115,15 @@ class ReporteFragment : Fragment() {
                 )
                 binding.actvCliente.setAdapter(adapter)
 
-                // Mantiene el cliente actual si sigue activo
                 clienteSeleccionado = clientes.firstOrNull { it.id == clienteSeleccionado?.id }
 
                 binding.actvCliente.setOnItemClickListener { _, _, position, _ ->
                     if (position in listaClientes.indices) {
-                        clienteSeleccionado = listaClientes[position]
+                        val seleccionado = listaClientes[position]
+                        clienteSeleccionado = seleccionado
+                        if (binding.etValorHora.text?.toString()?.trim().isNullOrEmpty() && seleccionado.tarifaHoraDefault > 0.0) {
+                            binding.etValorHora.setText(seleccionado.tarifaHoraDefault.toInt().toString())
+                        }
                     }
                 }
             }
@@ -148,12 +172,10 @@ class ReporteFragment : Fragment() {
         }
     }
 
-    private fun construirNotaInterna(): String {
-        val litros = leerDecimal(binding.etLitrosPetroleo.text?.toString())
-        val costoPetroleo = leerDecimal(binding.etCostoPetroleo.text?.toString())
+    private fun construirNotaInterna(litros: Double, costoPetroleo: Double): String {
         val notaUsuario = binding.etNotaInterna.text?.toString()?.trim().orEmpty()
-
         val partes = mutableListOf<String>()
+
         if (litros > 0.0) {
             val litrosFmt = String.format(Locale.US, "%.1f", litros)
             partes += "Petróleo: $litrosFmt L"
@@ -178,7 +200,6 @@ class ReporteFragment : Fragment() {
                 return@setOnClickListener
             }
 
-            // Respaldo por si el usuario escribió o seleccionó sin disparar el listener
             val textoCliente = binding.actvCliente.text?.toString()?.trim().orEmpty()
             val cliente = clienteSeleccionado ?: listaClientes.firstOrNull {
                 "${it.nombre} (${it.rut})".equals(textoCliente, ignoreCase = true) ||
@@ -194,6 +215,8 @@ class ReporteFragment : Fragment() {
             val lugarFaena = binding.etLugarFaena.text?.toString()?.trim().orEmpty()
             val horas = leerDecimal(binding.etHoras.text?.toString())
             val valorHora = leerDecimal(binding.etValorHora.text?.toString())
+            val litrosPetroleo = leerDecimal(binding.etLitrosPetroleo.text?.toString())
+            val costoPetroleo = leerDecimal(binding.etCostoPetroleo.text?.toString())
 
             if (numeroReporte.isEmpty() || lugarFaena.isEmpty() || horas <= 0.0 || valorHora <= 0.0) {
                 Toast.makeText(
@@ -206,9 +229,9 @@ class ReporteFragment : Fragment() {
 
             val subtotalCobro = (horas * valorHora).roundToLong().toDouble()
             val tipoDocumento = obtenerTipoDocumentoSeleccionado()
-            val notaInterna = construirNotaInterna()
-            val fechaInicio = FormatoCl.inicioDiaUtc(fechaSeleccionadaMillis)
-            val fechaFin = FormatoCl.finDiaUtc(fechaSeleccionadaMillis)
+            val notaInterna = construirNotaInterna(litrosPetroleo, costoPetroleo)
+            val fechaInicio = inicioDiaLocal(fechaSeleccionadaMillis)
+            val fechaFin = finDiaLocal(fechaSeleccionadaMillis)
 
             viewLifecycleOwner.lifecycleScope.launch {
                 val nuevaEntidad = ReporteDiarioEntity(
@@ -220,6 +243,8 @@ class ReporteFragment : Fragment() {
                     valorHora = valorHora,
                     subtotalCobro = subtotalCobro,
                     tipoDocumento = tipoDocumento,
+                    litrosPetroleo = litrosPetroleo,
+                    costoPetroleo = costoPetroleo,
                     notaInterna = notaInterna
                 )
 

@@ -2,7 +2,7 @@
 <ScrollView xmlns:android="http://schemas.android.com/apk/res/android"
     android:layout_width="match_parent"
     android:layout_height="match_parent"
-    android:background="@color/bg_dark_primary"
+    android:background="@color/tmg_bg_light"
     android:fillViewport="true">
 
     <LinearLayout
@@ -11,29 +11,73 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <TextView
-            android:id="@+id/tvPeriodoActual"
-            android:layout_width="wrap_content"
-            android:layout_height="wrap_content"
-            android:text="Resumen del mes"
-            android:textColor="@color/text_secondary"
-            android:textSize="13sp"
-            android:textStyle="bold" />
-
-        <!-- Tarjeta Horas Trabajadas -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
-            android:background="@color/bg_card_dark"
+            android:background="@color/tmg_header_dark"
+            android:gravity="center_vertical"
+            android:orientation="horizontal"
+            android:padding="14dp">
+
+            <TextView
+                android:layout_width="36dp"
+                android:layout_height="36dp"
+                android:background="@color/tmg_amber"
+                android:gravity="center"
+                android:text="RE"
+                android:textColor="@color/tmg_text_white"
+                android:textSize="13sp"
+                android:textStyle="bold" />
+
+            <LinearLayout
+                android:layout_width="0dp"
+                android:layout_height="wrap_content"
+                android:layout_marginStart="10dp"
+                android:layout_weight="1"
+                android:orientation="vertical">
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Gestión Retroexcavadora v1.0"
+                    android:textColor="@color/tmg_text_white"
+                    android:textSize="11sp" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:text="Panel de Control"
+                    android:textColor="@color/tmg_text_white"
+                    android:textSize="17sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvPeriodoActual"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:background="@color/tmg_btn_dark"
+                android:paddingHorizontal="10dp"
+                android:paddingVertical="5dp"
+                android:text="11/2026"
+                android:textColor="@color/tmg_text_white"
+                android:textSize="12sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:background="@color/tmg_surface_white"
             android:orientation="vertical"
             android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="HORAS TRABAJADAS (MES)"
-                android:textColor="@color/text_secondary"
+                android:text="Horas Trabajadas Mes"
+                android:textColor="@color/tmg_text_muted"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -43,25 +87,24 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="0.0 hrs"
-                android:textColor="@color/amber_primary"
+                android:textColor="@color/tmg_text_dark"
                 android:textSize="26sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Tarjeta Total Generado en Reportes -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
-            android:background="@color/bg_card_dark"
+            android:layout_marginTop="10dp"
+            android:background="@color/tmg_amber_soft_bg"
             android:orientation="vertical"
             android:padding="16dp">
 
             <TextView
                 android:layout_width="wrap_content"
                 android:layout_height="wrap_content"
-                android:text="TOTAL REPORTADO (MES)"
-                android:textColor="@color/text_secondary"
+                android:text="Total Consolidado / Reportado"
+                android:textColor="@color/tmg_text_muted"
                 android:textSize="12sp"
                 android:textStyle="bold" />
 
@@ -71,18 +114,63 @@
                 android:layout_height="wrap_content"
                 android:layout_marginTop="6dp"
                 android:text="$0"
-                android:textColor="@color/text_primary"
+                android:textColor="@color/tmg_amber"
                 android:textSize="26sp"
                 android:textStyle="bold" />
         </LinearLayout>
 
-        <!-- Accesos rápidos -->
+        <LinearLayout
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:background="@color/tmg_surface_white"
+            android:orientation="vertical"
+            android:padding="16dp">
+
+            <LinearLayout
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:gravity="center_vertical"
+                android:orientation="horizontal">
+
+                <TextView
+                    android:layout_width="0dp"
+                    android:layout_height="wrap_content"
+                    android:layout_weight="1"
+                    android:text="Neto Operativo Mes (Cobro - Petróleo)"
+                    android:textColor="@color/tmg_text_muted"
+                    android:textSize="12sp"
+                    android:textStyle="bold" />
+
+                <TextView
+                    android:layout_width="wrap_content"
+                    android:layout_height="wrap_content"
+                    android:background="@color/tmg_badge_pending_bg"
+                    android:paddingHorizontal="8dp"
+                    android:paddingVertical="3dp"
+                    android:text="Activo"
+                    android:textColor="@color/tmg_badge_pending_text"
+                    android:textSize="11sp"
+                    android:textStyle="bold" />
+            </LinearLayout>
+
+            <TextView
+                android:id="@+id/tvPorCobrarMes"
+                android:layout_width="wrap_content"
+                android:layout_height="wrap_content"
+                android:layout_marginTop="6dp"
+                android:text="$0"
+                android:textColor="@color/tmg_text_dark"
+                android:textSize="24sp"
+                android:textStyle="bold" />
+        </LinearLayout>
+
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="20dp"
+            android:layout_marginTop="18dp"
             android:text="ACCESOS RÁPIDOS"
-            android:textColor="@color/text_secondary"
+            android:textColor="@color/tmg_text_muted"
             android:textSize="12sp"
             android:textStyle="bold" />
 
@@ -91,9 +179,9 @@
             android:layout_width="match_parent"
             android:layout_height="52dp"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/amber_primary"
+            android:backgroundTint="@color/tmg_amber"
             android:text="+ Nuevo Reporte Diario"
-            android:textColor="@color/text_on_amber"
+            android:textColor="@color/tmg_text_white"
             android:textStyle="bold" />
 
         <Button
@@ -101,9 +189,26 @@
             android:layout_width="match_parent"
             android:layout_height="50dp"
             android:layout_marginTop="8dp"
-            android:backgroundTint="@color/bg_input_dark"
-            android:text="Gestionar Clientes"
-            android:textColor="@color/text_primary" />
+            android:backgroundTint="@color/tmg_btn_dark"
+            android:text="Clientes"
+            android:textColor="@color/tmg_text_white" />
 
+        <Button
+            android:id="@+id/btnIrHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/tmg_btn_dark"
+            android:text="Historial"
+            android:textColor="@color/tmg_text_white" />
+
+        <Button
+            android:id="@+id/btnIrBalance"
+            android:layout_width="match_parent"
+            android:layout_height="50dp"
+            android:layout_marginTop="8dp"
+            android:backgroundTint="@color/tmg_btn_dark"
+            android:text="Balance"
+            android:textColor="@color/tmg_text_white" />
     </LinearLayout>
 </ScrollView>

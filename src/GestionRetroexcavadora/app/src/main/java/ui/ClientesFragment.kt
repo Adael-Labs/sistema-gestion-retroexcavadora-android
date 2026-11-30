@@ -1,15 +1,24 @@
 package cl.retroexcavadora.gestion.ui
 
+import android.app.AlertDialog
+import android.graphics.Typeface
 import android.os.Bundle
 import android.text.Editable
+import android.text.InputType
 import android.text.TextWatcher
 import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.Button
+import android.widget.EditText
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
+import androidx.core.content.ContextCompat
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
+import cl.retroexcavadora.gestion.R
 import cl.retroexcavadora.gestion.data.ClienteEntity
 import cl.retroexcavadora.gestion.data.TmgDao
 import cl.retroexcavadora.gestion.data.TmgDatabase
@@ -26,6 +35,7 @@ class ClientesFragment : Fragment() {
     private lateinit var dao: TmgDao
     private var observacionJob: Job? = null
     private var todosLosClientes: List<ClienteEntity> = emptyList()
+    private var contenedorTarjetas: LinearLayout? = null
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -48,6 +58,7 @@ class ClientesFragment : Fragment() {
             tipos
         )
 
+        prepararContenedorTarjetas()
         observarClientes()
 
         binding.btnGuardarCliente.setOnClickListener {
@@ -75,12 +86,7 @@ class ClientesFragment : Fragment() {
                     )
                     dao.insertarCliente(nuevoCliente)
                     Toast.makeText(requireContext(), "Cliente guardado", Toast.LENGTH_SHORT).show()
-
-                    binding.etNombreCliente.text?.clear()
-                    binding.etRutCliente.text?.clear()
-                    binding.etTelefonoCliente.text?.clear()
-                    binding.etDireccionCliente.text?.clear()
-                    binding.etCorreoCliente.text?.clear()
+                    limpiarFormulario()
                 } catch (_: Exception) {
                     Toast.makeText(
                         requireContext(),
@@ -98,6 +104,28 @@ class ClientesFragment : Fragment() {
             }
             override fun afterTextChanged(s: Editable?) {}
         })
+    }
+
+    private fun prepararContenedorTarjetas() {
+        val parent = binding.tvListaClientes.parent as? ViewGroup ?: return
+        val index = parent.indexOfChild(binding.tvListaClientes)
+        val listaLayout = LinearLayout(requireContext()).apply {
+            orientation = LinearLayout.VERTICAL
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            )
+        }
+        parent.addView(listaLayout, index)
+        contenedorTarjetas = listaLayout
+    }
+
+    private fun limpiarFormulario() {
+        binding.etNombreCliente.text?.clear()
+        binding.etRutCliente.text?.clear()
+        binding.etTelefonoCliente.text?.clear()
+        binding.etDireccionCliente.text?.clear()
+        binding.etCorreoCliente.text?.clear()
     }
 
     private fun observarClientes() {
@@ -121,21 +149,210 @@ class ClientesFragment : Fragment() {
             }
         }
 
+        val listaLayout = contenedorTarjetas
+        if (listaLayout == null) {
+            binding.tvListaClientes.visibility = View.VISIBLE
+            binding.tvListaClientes.text = if (filtrados.isEmpty()) {
+                "No hay clientes que coincidan."
+            } else {
+                filtrados.joinToString("\n\n") { "${it.nombre} (${it.rut})" }
+            }
+            return
+        }
+
+        listaLayout.removeAllViews()
+
         if (filtrados.isEmpty()) {
+            binding.tvListaClientes.visibility = View.VISIBLE
             binding.tvListaClientes.text = "No hay clientes que coincidan."
-        } else {
-            binding.tvListaClientes.text = filtrados.joinToString("\n\n") { c ->
-                "• ${c.nombre}\n  RUT: ${c.rut}" +
-                        (if (c.telefono.isNotBlank()) " | Tel: ${c.telefono}" else "") +
-                        (if (c.faenaHabitual.isNotBlank()) "\n  Faena: ${c.faenaHabitual}" else "") +
-                        "\n  Tarifa base: $${c.tarifaHoraDefault.toInt()}/hr"
+            return
+        }
+
+        binding.tvListaClientes.visibility = View.GONE
+
+        for (cliente in filtrados) {
+            listaLayout.addView(crearTarjetaCliente(cliente))
+        }
+    }
+
+    private fun crearTarjetaCliente(cliente: ClienteEntity): View {
+        val ctx = requireContext()
+        val pad = (14 * resources.displayMetrics.density).toInt()
+        val margin = (8 * resources.displayMetrics.density).toInt()
+
+        val card = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.tmg_surface_white))
+            layoutParams = LinearLayout.LayoutParams(
+                LinearLayout.LayoutParams.MATCH_PARENT,
+                LinearLayout.LayoutParams.WRAP_CONTENT
+            ).apply {
+                bottomMargin = margin
             }
         }
+
+        val tvNombre = TextView(ctx).apply {
+            text = cliente.nombre
+            textSize = 16f
+            setTypeface(typeface, Typeface.BOLD)
+            setTextColor(ContextCompat.getColor(ctx, R.color.tmg_text_dark))
+        }
+
+        val detalle = buildString {
+            append("RUT: ${cliente.rut}")
+            if (cliente.telefono.isNotBlank()) append(" • Tel: ${cliente.telefono}")
+            if (cliente.faenaHabitual.isNotBlank()) append("\nFaena: ${cliente.faenaHabitual}")
+            append("\nTarifa base: $${cliente.tarifaHoraDefault.toInt()}/hr")
+        }
+
+        val tvDetalle = TextView(ctx).apply {
+            text = detalle
+            textSize = 13f
+            setTextColor(ContextCompat.getColor(ctx, R.color.tmg_text_muted))
+            setPadding(0, margin / 2, 0, margin)
+        }
+
+        val filaBotones = LinearLayout(ctx).apply {
+            orientation = LinearLayout.HORIZONTAL
+        }
+
+        val btnEditar = Button(ctx).apply {
+            text = "Editar"
+            transformationMethod = null
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.tmg_btn_dark))
+            setTextColor(ContextCompat.getColor(ctx, R.color.tmg_text_white))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginEnd = margin / 2
+            }
+            setOnClickListener { mostrarDialogoEditar(cliente) }
+        }
+
+        val btnEliminar = Button(ctx).apply {
+            text = "Eliminar"
+            transformationMethod = null
+            setBackgroundColor(ContextCompat.getColor(ctx, R.color.tmg_amber))
+            setTextColor(ContextCompat.getColor(ctx, R.color.tmg_text_white))
+            layoutParams = LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f).apply {
+                marginStart = margin / 2
+            }
+            setOnClickListener { confirmarEliminarCliente(cliente) }
+        }
+
+
+        filaBotones.addView(btnEditar)
+        filaBotones.addView(btnEliminar)
+
+        card.addView(tvNombre)
+        card.addView(tvDetalle)
+        card.addView(filaBotones)
+
+        return card
+    }
+
+    private fun mostrarDialogoEditar(cliente: ClienteEntity) {
+        val ctx = requireContext()
+        val pad = (16 * resources.displayMetrics.density).toInt()
+
+        val layout = LinearLayout(ctx).apply {
+            orientation = LinearLayout.VERTICAL
+            setPadding(pad, pad, pad, pad)
+        }
+
+        val etNombre = EditText(ctx).apply {
+            hint = "Nombre o razón social"
+            setText(cliente.nombre)
+        }
+        val etRut = EditText(ctx).apply {
+            hint = "RUT"
+            setText(cliente.rut)
+        }
+        val etTelefono = EditText(ctx).apply {
+            hint = "Teléfono"
+            setText(cliente.telefono)
+        }
+        val etFaena = EditText(ctx).apply {
+            hint = "Faena habitual"
+            setText(cliente.faenaHabitual)
+        }
+        val etTarifa = EditText(ctx).apply {
+            hint = "Tarifa por hora (CLP)"
+            inputType = InputType.TYPE_CLASS_NUMBER or InputType.TYPE_NUMBER_FLAG_DECIMAL
+            setText(cliente.tarifaHoraDefault.toInt().toString())
+        }
+
+        layout.addView(etNombre)
+        layout.addView(etRut)
+        layout.addView(etTelefono)
+        layout.addView(etFaena)
+        layout.addView(etTarifa)
+
+        AlertDialog.Builder(ctx)
+            .setTitle("Editar cliente")
+            .setView(layout)
+            .setPositiveButton("Guardar cambios") { _, _ ->
+                val nuevoNombre = etNombre.text.toString().trim()
+                val nuevoRut = etRut.text.toString().trim()
+                if (nuevoNombre.isEmpty() || nuevoRut.isEmpty()) {
+                    Toast.makeText(ctx, "Nombre y RUT son obligatorios", Toast.LENGTH_SHORT).show()
+                    return@setPositiveButton
+                }
+                val nuevaTarifa = etTarifa.text.toString().trim().toDoubleOrNull() ?: cliente.tarifaHoraDefault
+                val actualizado = cliente.copy(
+                    nombre = nuevoNombre,
+                    rut = nuevoRut,
+                    telefono = etTelefono.text.toString().trim(),
+                    faenaHabitual = etFaena.text.toString().trim(),
+                    tarifaHoraDefault = nuevaTarifa
+                )
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        dao.actualizarCliente(actualizado)
+                        Toast.makeText(ctx, "Cliente actualizado", Toast.LENGTH_SHORT).show()
+                    } catch (_: Exception) {
+                        Toast.makeText(ctx, "No se pudo actualizar", Toast.LENGTH_LONG).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
+    }
+
+    private fun confirmarEliminarCliente(cliente: ClienteEntity) {
+        AlertDialog.Builder(requireContext())
+            .setTitle("Eliminar cliente")
+            .setMessage("¿Seguro que deseas eliminar a \"${cliente.nombre}\"?")
+            .setPositiveButton("Eliminar") { _, _ ->
+                viewLifecycleOwner.lifecycleScope.launch {
+                    try {
+                        val reportesAsociados = dao.contarReportesDeCliente(cliente.id)
+                        if (reportesAsociados > 0) {
+                            Toast.makeText(
+                                requireContext(),
+                                "Tiene $reportesAsociados reporte(s) asociado(s); no se puede borrar directo",
+                                Toast.LENGTH_LONG
+                            ).show()
+                        } else {
+                            dao.eliminarCliente(cliente)
+                            Toast.makeText(requireContext(), "Cliente eliminado", Toast.LENGTH_SHORT).show()
+                        }
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            requireContext(),
+                            "Error al eliminar cliente",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+            .setNegativeButton("Cancelar", null)
+            .show()
     }
 
     override fun onDestroyView() {
         super.onDestroyView()
         observacionJob?.cancel()
+        contenedorTarjetas = null
         _binding = null
     }
 }

@@ -61,6 +61,12 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    fun navegarA(destinoId: Int) {
+        if (binding.bottomNavigation.selectedItemId != destinoId) {
+            binding.bottomNavigation.selectedItemId = destinoId
+        }
+    }
+
     private fun abrirFragment(fragment: Fragment, titulo: String) {
         binding.tvTituloBarra.text = titulo
         supportFragmentManager.beginTransaction()

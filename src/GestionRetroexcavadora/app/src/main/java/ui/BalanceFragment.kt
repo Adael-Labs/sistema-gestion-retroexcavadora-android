@@ -16,7 +16,6 @@ import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
-import java.util.TimeZone
 
 class BalanceFragment : Fragment() {
 
@@ -26,8 +25,8 @@ class BalanceFragment : Fragment() {
     private lateinit var dao: TmgDao
     private var observacionJob: Job? = null
 
-    private var fechaInicioMillis: Long = inicioMesActualUtc()
-    private var fechaFinMillis: Long = FormatoCl.finDiaUtc(System.currentTimeMillis())
+    private var fechaInicioMillis: Long = inicioMesActualLocal()
+    private var fechaFinMillis: Long = finDiaLocal(System.currentTimeMillis())
 
     override fun onCreateView(
         inflater: LayoutInflater,
@@ -57,8 +56,8 @@ class BalanceFragment : Fragment() {
                 val inicioRaw = rango.first ?: return@addOnPositiveButtonClickListener
                 val finRaw = rango.second ?: inicioRaw
 
-                fechaInicioMillis = FormatoCl.inicioDiaUtc(inicioRaw)
-                fechaFinMillis = FormatoCl.finDiaUtc(finRaw)
+                fechaInicioMillis = inicioDiaLocal(inicioRaw)
+                fechaFinMillis = finDiaLocal(finRaw)
                 observarRangoActual()
             }
 
@@ -95,8 +94,8 @@ class BalanceFragment : Fragment() {
     }
 
     companion object {
-        private fun inicioMesActualUtc(): Long {
-            val cal = Calendar.getInstance(TimeZone.getTimeZone("UTC")).apply {
+        private fun inicioMesActualLocal(): Long {
+            val cal = Calendar.getInstance().apply {
                 set(Calendar.DAY_OF_MONTH, 1)
                 set(Calendar.HOUR_OF_DAY, 0)
                 set(Calendar.MINUTE, 0)
@@ -104,6 +103,26 @@ class BalanceFragment : Fragment() {
                 set(Calendar.MILLISECOND, 0)
             }
             return cal.timeInMillis
+        }
+
+        private fun inicioDiaLocal(millis: Long): Long {
+            return Calendar.getInstance().apply {
+                timeInMillis = millis
+                set(Calendar.HOUR_OF_DAY, 0)
+                set(Calendar.MINUTE, 0)
+                set(Calendar.SECOND, 0)
+                set(Calendar.MILLISECOND, 0)
+            }.timeInMillis
+        }
+
+        private fun finDiaLocal(millis: Long): Long {
+            return Calendar.getInstance().apply {
+                timeInMillis = millis
+                set(Calendar.HOUR_OF_DAY, 23)
+                set(Calendar.MINUTE, 59)
+                set(Calendar.SECOND, 59)
+                set(Calendar.MILLISECOND, 999)
+            }.timeInMillis
         }
     }
 }
