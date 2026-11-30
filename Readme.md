@@ -28,7 +28,7 @@ Los diagramas técnicos y sus archivos editables de draw.io se encuentran en `do
 * **Modelo Entidad-Relación (Pata de gallo):**
   ![Modelo Entidad-Relación](docs/diagramas/modelo_er.png)
 
-* **Arquitectura Android:**
+* **Arquitectura de Aplicación Android :**
   ![Arquitectura Android](docs/diagramas/arquitectura_android.png)
 
 ## Mockups
