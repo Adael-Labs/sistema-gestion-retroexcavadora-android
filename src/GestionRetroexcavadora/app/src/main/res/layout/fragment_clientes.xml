@@ -113,6 +113,18 @@
             android:textColorHint="@color/text_secondary" />
 
         <EditText
+            android:id="@+id/etGiroCliente"
+            android:layout_width="match_parent"
+            android:layout_height="48dp"
+            android:layout_marginTop="8dp"
+            android:background="@color/bg_input_dark"
+            android:hint="Giro"
+            android:inputType="textCapSentences"
+            android:paddingHorizontal="12dp"
+            android:textColor="@color/text_primary"
+            android:textColorHint="@color/text_secondary" />
+
+        <EditText
             android:id="@+id/etCorreoCliente"
             android:layout_width="match_parent"
             android:layout_height="48dp"

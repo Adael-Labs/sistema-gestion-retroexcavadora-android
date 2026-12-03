@@ -1,5 +1,6 @@
 package cl.retroexcavadora.gestion.pdf
 
+import android.app.DownloadManager
 import android.content.ContentValues
 import android.content.Context
 import android.content.Intent
@@ -60,9 +61,55 @@ object FormatoCl {
 
 class PdfComprobanteGenerator(private val context: Context) {
 
+    private fun decodificarLiviano(resId: Int, maxAncho: Int = 1400): Bitmap? {
+        val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
+        BitmapFactory.decodeResource(context.resources, resId, bounds)
+        if (bounds.outWidth <= 0 || bounds.outHeight <= 0) return null
+
+        var sampleSize = 1
+        while (bounds.outWidth / sampleSize > maxAncho) {
+            sampleSize *= 2
+        }
+        val opts = BitmapFactory.Options().apply {
+            inSampleSize = sampleSize
+            inPreferredConfig = Bitmap.Config.ARGB_8888
+        }
+        return BitmapFactory.decodeResource(context.resources, resId, opts)
+    }
+
+    private fun leerCampo(origen: Any?, vararg nombres: String): String? {
+        if (origen == null) return null
+        val clazz = origen.javaClass
+        for (nombre in nombres) {
+            val sufijo = nombre.replaceFirstChar { c -> c.uppercase() }
+            try {
+                val getter = clazz.methods.firstOrNull {
+                    it.name.equals("get$sufijo", ignoreCase = true) ||
+                            it.name.equals("is$sufijo", ignoreCase = true) ||
+                            it.name.equals(nombre, ignoreCase = true)
+                }
+                val valor = getter?.invoke(origen)?.toString()?.trim()
+                if (!valor.isNullOrBlank()) return valor
+            } catch (_: Exception) {
+            }
+            try {
+                val field = clazz.declaredFields.firstOrNull {
+                    it.name.equals(nombre, ignoreCase = true)
+                }?.apply { isAccessible = true }
+                val valor = field?.get(origen)?.toString()?.trim()
+                if (!valor.isNullOrBlank()) return valor
+            } catch (_: Exception) {
+            }
+        }
+        return null
+    }
+
     fun generarYGuardar(
         clienteNombre: String,
         clienteRut: String,
+        clienteGiro: String = "-",
+        clienteDireccion: String = "-",
+        clienteTelefono: String = "-",
         fechaInicioMillis: Long,
         fechaFinMillis: Long,
         tipoDocumento: TipoDocumento,
@@ -71,195 +118,448 @@ class PdfComprobanteGenerator(private val context: Context) {
         return runCatching {
             val pageWidth = 595
             val pageHeight = 842
-            val marginX = 36f
+            val marginX = 28f
+            val contentWidth = pageWidth - (marginX * 2)
+
+            val esFactura = tipoDocumento == TipoDocumento.FACTURA
 
             val pdf = PdfDocument()
-            val logoOriginal = BitmapFactory.decodeResource(context.resources, R.drawable.logo_tmg)
+            val bannerTopBmp = decodificarLiviano(R.drawable.banner_superior_tmg, 1400)
+            val bannerBottomBmp = decodificarLiviano(R.drawable.banner_inferior_tmg, 1400)
 
-            val headerBgPaint = Paint().apply { color = Color.parseColor("#1E242B") }
-            val accentBarPaint = Paint().apply { color = Color.parseColor("#F59E0B") }
-            val titlePaint = Paint().apply {
+            val amberDark = Color.parseColor("#E5A900")
+            val amberLight = Color.parseColor("#F7C933")
+            val charcoal = Color.parseColor("#23272D")
+            val darkText = Color.parseColor("#111827")
+            val bodyText = Color.parseColor("#1F2937")
+            val borderGray = Color.parseColor("#374151")
+            val rowAltGray = Color.parseColor("#F3F4F6")
+
+            val bitmapPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            val amarilloFill = Paint().apply { color = amberDark }
+            val amarilloClaroFill = Paint().apply { color = amberLight }
+            val carbonFill = Paint().apply { color = charcoal }
+            val filaAlternaFill = Paint().apply { color = rowAltGray }
+
+            val bordePaint = Paint().apply {
+                color = borderGray
+                style = Paint.Style.STROKE
+                strokeWidth = 1.1f
+            }
+            val bordeGruesoPaint = Paint().apply {
+                color = darkText
+                style = Paint.Style.STROKE
+                strokeWidth = 1.5f
+            }
+
+            val cajaTituloBlancoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = Color.WHITE
-                textSize = 16f
+                textSize = 10.5f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            val subPaint = Paint().apply {
-                color = Color.parseColor("#D1D5DB")
-                textSize = 10f
-            }
-            val sectionTitlePaint = Paint().apply {
-                color = Color.parseColor("#111827")
-                textSize = 11.5f
+            val cajaTituloOscuroPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = darkText
+                textSize = 10.5f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            val textPaint = Paint().apply {
-                color = Color.parseColor("#1F2937")
-                textSize = 9.5f
-            }
-            val mutedPaint = Paint().apply {
-                color = Color.parseColor("#6B7280")
-                textSize = 9f
-            }
-            val linePaint = Paint().apply {
-                color = Color.parseColor("#D1D5DB")
-                strokeWidth = 1f
-            }
-            val totalBoxPaint = Paint().apply { color = Color.parseColor("#FEF3C7") }
-            val totalTextPaint = Paint().apply {
-                color = Color.parseColor("#92400E")
-                textSize = 12f
+            val headerTablaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 8.0f
                 typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
             }
-            val firmaLinePaint = Paint().apply {
-                color = Color.parseColor("#374151")
-                strokeWidth = 1f
+            val celdaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = bodyText
+                textSize = 8.0f
             }
-            val firmaLabelPaint = Paint().apply {
-                color = Color.parseColor("#4B5563")
-                textSize = 9f
-                textAlign = Paint.Align.CENTER
+            val celdaBoldPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = darkText
+                textSize = 8.0f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val labelInfoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = darkText
+                textSize = 9.2f
+                typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+            }
+            val valorInfoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = bodyText
+                textSize = 9.2f
+            }
+
+            val firstRow = items.firstOrNull()
+            val clienteObj = firstRow?.let { row ->
+                try {
+                    row.javaClass.methods.firstOrNull {
+                        it.name.equals("getCliente", ignoreCase = true)
+                    }?.invoke(row)
+                } catch (_: Exception) {
+                    null
+                }
+            }
+
+            fun resolverDato(parametro: String, vararg campos: String): String {
+                val limpio = parametro.trim()
+                if (limpio.isNotBlank() && limpio != "-") return limpio
+                return leerCampo(clienteObj, *campos)
+                    ?: leerCampo(firstRow, *campos)
+                    ?: "-"
+            }
+
+            val rutFinal = resolverDato(
+                clienteRut,
+                "rut", "rutCliente", "clienteRut", "identificador"
+            )
+            val nombreFinal = resolverDato(
+                clienteNombre,
+                "nombre", "razonSocial", "nombreCliente", "clienteNombre", "empresa"
+            )
+            val giroFinal = resolverDato(
+                clienteGiro,
+                "giro", "giroComercial", "actividad", "rubro", "clienteGiro"
+            )
+            val direccionFinal = resolverDato(
+                clienteDireccion,
+                "direccion", "domicilio", "direccionCliente", "ubicacion", "clienteDireccion"
+            )
+            val telefonoFinal = resolverDato(
+                clienteTelefono,
+                "telefono", "fono", "celular", "whatsapp", "contacto", "clienteTelefono"
+            )
+
+            val horasTotales = items.sumOf { it.reporte.horasTrabajadas }
+            val odometroInicial = items.minOfOrNull { it.reporte.odometroInicial } ?: 0.0
+            val odometroFinal = items.maxOfOrNull { it.reporte.odometroFinal } ?: 0.0
+            val netoTotal = items.sumOf { row ->
+                val rep = row.reporte
+                if (rep.subtotalCobro > 0.0) rep.subtotalCobro else rep.horasTrabajadas * rep.valorHora
+            }
+            val ivaMonto = if (esFactura) netoTotal * 0.19 else 0.0
+            val totalGeneral = netoTotal + ivaMonto
+            val numeroDoc = items.firstOrNull()?.reporte?.numeroReporte ?: "SIN-NRO"
+
+            // 7 columnas (8 bordes verticales: 0..7) sobre contentWidth = 539f
+            // N° (46) | Fecha (58) | Detalle (159) | Odómetro (90) | Horas (46) | Valor/Hr (66) | Subtotal (74)
+            val colX = floatArrayOf(
+                marginX,
+                marginX + 46f,
+                marginX + 104f,
+                marginX + 263f,
+                marginX + 353f,
+                marginX + 399f,
+                marginX + 465f,
+                marginX + contentWidth
+            )
+
+            fun envolverTexto(texto: String, maxChars: Int): List<String> {
+                val palabras = texto.split(" ").filter { it.isNotBlank() }
+                if (palabras.isEmpty()) return listOf("")
+                val lineas = mutableListOf<String>()
+                var actual = StringBuilder()
+                for (p in palabras) {
+                    if (actual.length + p.length + 1 > maxChars) {
+                        lineas.add(actual.toString())
+                        actual = StringBuilder(p)
+                    } else {
+                        if (actual.isNotEmpty()) actual.append(" ")
+                        actual.append(p)
+                    }
+                }
+                if (actual.isNotEmpty()) lineas.add(actual.toString())
+                return lineas
+            }
+
+            fun dibujarFranjaDiagonal(c: Canvas, xStart: Float, yTop: Float, height: Float) {
+                val p1 = Path().apply {
+                    moveTo(xStart, yTop + height)
+                    lineTo(xStart + 10f, yTop)
+                    lineTo(xStart + 17f, yTop)
+                    lineTo(xStart + 7f, yTop + height)
+                    close()
+                }
+                val p2 = Path().apply {
+                    moveTo(xStart + 12f, yTop + height)
+                    lineTo(xStart + 22f, yTop)
+                    lineTo(xStart + 29f, yTop)
+                    lineTo(xStart + 19f, yTop + height)
+                    close()
+                }
+                c.drawPath(p1, amarilloFill)
+                c.drawPath(p2, amarilloClaroFill)
+            }
+
+            fun dibujarFondoInferior(c: Canvas) {
+                val bottomH = if (bannerBottomBmp != null) {
+                    (contentWidth * (bannerBottomBmp.height.toFloat() / bannerBottomBmp.width.toFloat()))
+                        .coerceIn(72f, 118f)
+                } else {
+                    82f
+                }
+                val bottomTop = pageHeight - 20f - bottomH
+                if (bannerBottomBmp != null) {
+                    c.drawBitmap(
+                        bannerBottomBmp,
+                        null,
+                        RectF(marginX, bottomTop, marginX + contentWidth, bottomTop + bottomH),
+                        bitmapPaint
+                    )
+                }
+            }
+
+            fun dibujarCabeceraTabla(c: Canvas, yTop: Float): Float {
+                val h = 22f
+                c.drawRect(marginX, yTop, marginX + contentWidth, yTop + h, carbonFill)
+                c.drawRect(marginX, yTop + h - 3f, marginX + contentWidth, yTop + h, amarilloFill)
+
+                val ty = yTop + 14f
+                c.drawText("N°", colX[0] + 4f, ty, headerTablaPaint)
+                c.drawText("Fecha", colX[1] + 4f, ty, headerTablaPaint)
+                c.drawText("Detalle del Servicio", colX[2] + 5f, ty, headerTablaPaint)
+                c.drawText("Odómetro", colX[3] + 4f, ty, headerTablaPaint)
+                c.drawText("Horas", colX[4] + 4f, ty, headerTablaPaint)
+                c.drawText("Valor/Hr", colX[5] + 4f, ty, headerTablaPaint)
+                c.drawText("Subtotal", colX[6] + 4f, ty, headerTablaPaint)
+
+                for (i in 0..7) {
+                    c.drawLine(colX[i], yTop, colX[i], yTop + h, bordePaint)
+                }
+                c.drawRect(marginX, yTop, marginX + contentWidth, yTop + h, bordeGruesoPaint)
+                return yTop + h
+            }
+
+            fun dibujarEncabezadoSuperior(c: Canvas): Float {
+                c.drawColor(Color.WHITE)
+
+                val topY = 20f
+                val bannerH = if (bannerTopBmp != null) {
+                    (contentWidth * (bannerTopBmp.height.toFloat() / bannerTopBmp.width.toFloat()))
+                        .coerceIn(135f, 185f)
+                } else {
+                    155f
+                }
+                val bannerRect = RectF(marginX, topY, marginX + contentWidth, topY + bannerH)
+
+                if (bannerTopBmp != null) {
+                    c.drawBitmap(bannerTopBmp, null, bannerRect, bitmapPaint)
+                }
+
+                val cajaDerLeft = marginX + contentWidth * 0.625f
+                val cajaDerRight = marginX + contentWidth * 0.985f
+                val cajaDerCenterX = (cajaDerLeft + cajaDerRight) / 2f
+
+                val tipoTexto = if (esFactura) {
+                    "COMPROBANTE DE SERVICIO / FACTURA"
+                } else {
+                    "COMPROBANTE DE SERVICIO / BOLETA"
+                }
+                val tipoPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.BLACK
+                    textSize = 8.4f
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    textAlign = Paint.Align.CENTER
+                }
+                c.drawText(tipoTexto, cajaDerCenterX, topY + bannerH * 0.35f, tipoPaint)
+
+                val nroPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.BLACK
+                    textSize = 13.5f
+                    typeface = Typeface.create(Typeface.DEFAULT, Typeface.BOLD)
+                    textAlign = Paint.Align.CENTER
+                }
+                c.drawText("N° $numeroDoc", cajaDerCenterX + 8f, topY + bannerH * 0.48f, nroPaint)
+
+                var nextY = topY + bannerH
+
+                if (esFactura) {
+                    val gap = 12f
+                    val colW = (contentWidth - gap) / 2f
+                    val rightBoxX = marginX + colW + gap
+                    val infoBoxH = 104f
+
+                    c.drawRoundRect(marginX, nextY, marginX + colW, nextY + infoBoxH, 6f, 6f, bordeGruesoPaint)
+                    c.drawRect(marginX + 1f, nextY + 1f, marginX + colW - 1f, nextY + 20f, carbonFill)
+                    c.drawText("INFORMACIÓN DEL CLIENTE", marginX + 10f, nextY + 14f, cajaTituloBlancoPaint)
+                    c.drawRect(marginX + 1f, nextY + 20f, marginX + colW - 1f, nextY + 24f, amarilloFill)
+                    dibujarFranjaDiagonal(c, marginX + colW - 36f, nextY + 1f, 19f)
+
+                    var cy = nextY + 35f
+                    c.drawText("RUT:", marginX + 8f, cy, labelInfoPaint)
+                    c.drawText(rutFinal.take(26), marginX + 84f, cy, valorInfoPaint)
+                    cy += 13f
+                    c.drawText("Razón Social:", marginX + 8f, cy, labelInfoPaint)
+                    c.drawText(nombreFinal.take(28), marginX + 84f, cy, valorInfoPaint)
+                    cy += 13f
+                    c.drawText("Giro:", marginX + 8f, cy, labelInfoPaint)
+                    c.drawText(giroFinal.take(28), marginX + 84f, cy, valorInfoPaint)
+                    cy += 13f
+                    c.drawText("Dirección:", marginX + 8f, cy, labelInfoPaint)
+                    c.drawText(direccionFinal.take(28), marginX + 84f, cy, valorInfoPaint)
+                    cy += 13f
+                    c.drawText("Teléfono:", marginX + 8f, cy, labelInfoPaint)
+                    c.drawText(telefonoFinal.take(24), marginX + 84f, cy, valorInfoPaint)
+
+                    c.drawRoundRect(rightBoxX, nextY, rightBoxX + colW, nextY + infoBoxH, 6f, 6f, bordeGruesoPaint)
+                    c.drawRect(rightBoxX + 1f, nextY + 1f, rightBoxX + colW - 1f, nextY + 20f, carbonFill)
+                    c.drawText("INFORMACIÓN DEL DOCUMENTO", rightBoxX + 10f, nextY + 14f, cajaTituloBlancoPaint)
+                    c.drawRect(rightBoxX + 1f, nextY + 20f, rightBoxX + colW - 1f, nextY + 24f, amarilloFill)
+                    dibujarFranjaDiagonal(c, rightBoxX + colW - 36f, nextY + 1f, 19f)
+
+                    var dy = nextY + 41f
+                    c.drawText("Fecha de Emisión:", rightBoxX + 8f, dy, labelInfoPaint)
+                    c.drawText(FormatoCl.hoy(), rightBoxX + 118f, dy, valorInfoPaint)
+                    dy += 17f
+                    c.drawText("Odómetro Inicial / Final:", rightBoxX + 8f, dy, labelInfoPaint)
+                    c.drawText(
+                        "${"%.1f".format(Locale.US, odometroInicial)} / ${"%.1f".format(Locale.US, odometroFinal)}",
+                        rightBoxX + 132f,
+                        dy,
+                        valorInfoPaint
+                    )
+                    dy += 17f
+                    c.drawText("Horas Totales:", rightBoxX + 8f, dy, labelInfoPaint)
+                    c.drawText("${"%.1f".format(Locale.US, horasTotales)} hrs", rightBoxX + 118f, dy, valorInfoPaint)
+
+                    nextY += infoBoxH + 10f
+                }
+
+                return dibujarCabeceraTabla(c, nextY)
             }
 
             var pageNumber = 1
             var page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
             var canvas = page.canvas
 
-            fun dibujarEncabezadoYMarcaAgua(c: Canvas) {
-                // Fondo blanco base
-                c.drawColor(Color.WHITE)
+            var y = dibujarEncabezadoSuperior(canvas)
+            val rowHeight = 20f
+            val limiteTablaY = 590f
 
-                // Marca de agua central (sin petróleo ni datos sensibles)
-                if (logoOriginal != null) {
-                    c.save()
-                    val wmSize = 230
-                    val wmScaled = Bitmap.createScaledBitmap(logoOriginal, wmSize, wmSize, true)
-                    val wmPaint = Paint().apply { alpha = 24 }
-                    c.rotate(-30f, pageWidth / 2f, pageHeight / 2f + 40f)
-                    c.drawBitmap(
-                        wmScaled,
-                        (pageWidth - wmSize) / 2f,
-                        (pageHeight - wmSize) / 2f + 40f,
-                        wmPaint
-                    )
-                    c.restore()
-                }
-
-                // Cabecera oscura TMG
-                c.drawRect(0f, 0f, pageWidth.toFloat(), 90f, headerBgPaint)
-                c.drawRect(0f, 90f, pageWidth.toFloat(), 94f, accentBarPaint)
-
-                c.drawText(tipoDocumento.tituloPdf, marginX, 30f, titlePaint)
-                c.drawText("Transporte y Maquinaria Gonzalez · Detalle de Faenas", marginX, 50f, subPaint)
-                c.drawText(
-                    "Período: ${FormatoCl.fecha(fechaInicioMillis)} al ${FormatoCl.fecha(fechaFinMillis)}   |   Emisión: ${FormatoCl.hoy()}",
-                    marginX,
-                    70f,
-                    subPaint
-                )
-
-                // Logo superior derecho en recuadro blanco limpio
-                if (logoOriginal != null) {
-                    val boxSize = 58
-                    val left = pageWidth - marginX - boxSize
-                    val top = 16f
-                    val boxPaint = Paint().apply { color = Color.WHITE }
-                    c.drawRoundRect(left, top, left + boxSize, top + boxSize, 8f, 8f, boxPaint)
-                    val scaledLogo = Bitmap.createScaledBitmap(logoOriginal, boxSize - 8, boxSize - 8, true)
-                    c.drawBitmap(scaledLogo, left + 4f, top + 4f, null)
-                }
-            }
-
-            dibujarEncabezadoYMarcaAgua(canvas)
-
-            // Datos del cliente
-            var y = 120f
-            canvas.drawText("DATOS DEL CLIENTE", marginX, y, sectionTitlePaint)
-            y += 18f
-            val totalHoras = items.sumOf { it.reporte.horasTrabajadas }
-            canvas.drawText("Cliente: $clienteNombre", marginX, y, textPaint)
-            canvas.drawText("RUT: $clienteRut", 330f, y, textPaint)
-            y += 15f
-            canvas.drawText("Reportes incluidos: ${items.size}", marginX, y, textPaint)
-            canvas.drawText("Horas totales: ${"%.1f".format(Locale.US, totalHoras)} hrs", 330f, y, textPaint)
-            y += 12f
-            canvas.drawLine(marginX, y, pageWidth - marginX, y, linePaint)
-
-            // Tabla de detalle (solo cobro, sin petróleo)
-            y += 22f
-            canvas.drawText("DETALLE DE TRABAJOS", marginX, y, sectionTitlePaint)
-            y += 18f
-            canvas.drawText("Fecha", marginX, y, mutedPaint)
-            canvas.drawText("N° Rep.", 105f, y, mutedPaint)
-            canvas.drawText("Lugar / Faena", 160f, y, mutedPaint)
-            canvas.drawText("Horas", 345f, y, mutedPaint)
-            canvas.drawText("Subtotal", 465f, y, mutedPaint)
-            y += 6f
-            canvas.drawLine(marginX, y, pageWidth - marginX, y, linePaint)
-            y += 16f
-
-            var netoTotal = 0.0
-            for (row in items) {
-                if (y > 670f) {
+            items.forEachIndexed { index, row ->
+                if (y + rowHeight > limiteTablaY) {
                     pdf.finishPage(page)
+
                     pageNumber++
                     page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
                     canvas = page.canvas
-                    dibujarEncabezadoYMarcaAgua(canvas)
-                    y = 120f
+                    y = dibujarEncabezadoSuperior(canvas)
                 }
-                val rep = row.reporte
-                netoTotal += rep.subtotalCobro
 
-                canvas.drawText(FormatoCl.fecha(rep.fechaMillis), marginX, y, textPaint)
-                canvas.drawText(rep.numeroReporte.take(10), 105f, y, textPaint)
-                canvas.drawText(rep.lugarFaena.take(28), 160f, y, textPaint)
-                canvas.drawText("${"%.1f".format(Locale.US, rep.horasTrabajadas)} h", 345f, y, textPaint)
-                canvas.drawText(FormatoCl.pesos(rep.subtotalCobro), 465f, y, textPaint)
-                y += 18f
+                val rep = row.reporte
+                val subtotal = if (rep.subtotalCobro > 0.0) {
+                    rep.subtotalCobro
+                } else {
+                    rep.horasTrabajadas * rep.valorHora
+                }
+                val detalle = rep.detalleTrabajos.ifBlank {
+                    rep.lugarFaena.ifBlank { "Servicio de retroexcavadora" }
+                }
+                val odoFila = "${"%.1f".format(Locale.US, rep.odometroInicial)}-${"%.1f".format(Locale.US, rep.odometroFinal)}"
+
+                if (index % 2 == 1) {
+                    canvas.drawRect(marginX, y, marginX + contentWidth, y + rowHeight, filaAlternaFill)
+                }
+
+                val ty = y + 13f
+                canvas.drawText(rep.numeroReporte.take(8), colX[0] + 3f, ty, celdaPaint)
+                canvas.drawText(FormatoCl.fecha(rep.fechaMillis), colX[1] + 3f, ty, celdaPaint)
+                canvas.drawText(detalle.take(31), colX[2] + 5f, ty, celdaPaint)
+                canvas.drawText(odoFila.take(15), colX[3] + 4f, ty, celdaPaint)
+                canvas.drawText("${"%.1f".format(Locale.US, rep.horasTrabajadas)}", colX[4] + 5f, ty, celdaPaint)
+                canvas.drawText(FormatoCl.pesos(rep.valorHora), colX[5] + 4f, ty, celdaPaint)
+                canvas.drawText(FormatoCl.pesos(subtotal), colX[6] + 4f, ty, celdaBoldPaint)
+
+                for (i in 0..7) {
+                    canvas.drawLine(colX[i], y, colX[i], y + rowHeight, bordePaint)
+                }
+                canvas.drawLine(marginX, y + rowHeight, marginX + contentWidth, y + rowHeight, bordePaint)
+                y += rowHeight
             }
 
-            canvas.drawLine(marginX, y, pageWidth - marginX, y, linePaint)
-            y += 20f
-
-            if (y > 640f) {
+            val bloqueInferiorAlto = 120f
+            if (y + 12f + bloqueInferiorAlto > 635f) {
                 pdf.finishPage(page)
+
                 pageNumber++
                 page = pdf.startPage(PdfDocument.PageInfo.Builder(pageWidth, pageHeight, pageNumber).create())
                 canvas = page.canvas
-                dibujarEncabezadoYMarcaAgua(canvas)
-                y = 120f
+                canvas.drawColor(Color.WHITE)
+                y = 32f
+            } else {
+                y += 12f
             }
 
-            // Totales (Neto / IVA si aplica / Total)
-            val iva = if (tipoDocumento.aplicaIva) netoTotal * 0.19 else 0.0
-            val totalFinal = netoTotal + iva
+            val obsW = 315f
+            val obsH = 108f
+            canvas.drawRoundRect(marginX, y, marginX + obsW, y + obsH, 6f, 6f, bordeGruesoPaint)
+            canvas.drawRect(marginX + 1f, y + 1f, marginX + obsW - 1f, y + 20f, carbonFill)
+            canvas.drawText("OBSERVACIONES", marginX + 10f, y + 14f, cajaTituloBlancoPaint)
+            canvas.drawRect(marginX + 1f, y + 20f, marginX + obsW - 1f, y + 24f, amarilloFill)
+            dibujarFranjaDiagonal(c = canvas, xStart = marginX + obsW - 36f, yTop = y + 1f, height = 19f)
 
-            canvas.drawText("Monto Neto:", 340f, y, textPaint)
-            canvas.drawText(FormatoCl.pesos(netoTotal), 465f, y, textPaint)
-            y += 16f
+            val serviciosTxt = items.map { row ->
+                val r = row.reporte
+                r.detalleTrabajos.ifBlank { r.lugarFaena.ifBlank { "Trabajo de retroexcavadora" } }
+            }.distinct().joinToString(", ")
 
-            if (tipoDocumento.aplicaIva) {
-                canvas.drawText("IVA (19%):", 340f, y, textPaint)
-                canvas.drawText(FormatoCl.pesos(iva), 465f, y, textPaint)
-                y += 16f
+            val ubicacionesTxt = items.map { row ->
+                row.reporte.lugarFaena.trim()
+            }.filter { it.isNotEmpty() }.distinct().joinToString(" / ").ifBlank { "-" }
+
+            val horasTxt = String.format(Locale.US, "%.1f", horasTotales)
+
+            val lineasObs = buildList {
+                addAll(envolverTexto("Trabajo/s realizados: $serviciosTxt.", 54).take(2))
+                addAll(envolverTexto("Total de horas realizadas: $horasTxt hrs.", 54).take(1))
+                addAll(envolverTexto("Dirección o Ubicación del servicio: $ubicacionesTxt", 54).take(2))
+            }.take(5)
+
+            var yObs = y + 36f
+            for (linea in lineasObs) {
+                canvas.drawText(linea, marginX + 9f, yObs, celdaPaint)
+                yObs += 13f
             }
 
-            y += 4f
-            canvas.drawRoundRect(325f, y, pageWidth - marginX, y + 32f, 6f, 6f, totalBoxPaint)
-            canvas.drawText("TOTAL A PAGAR:", 336f, y + 20f, totalTextPaint)
-            canvas.drawText(FormatoCl.pesos(totalFinal), 465f, y + 20f, totalTextPaint)
+            val totX = marginX + obsW + 14f
+            val totW = (marginX + contentWidth) - totX
+            val splitX = totX + totW * 0.52f
 
-            // Firmas al pie de la página
-            val firmaY = 775f
-            canvas.drawLine(55f, firmaY, 255f, firmaY, firmaLinePaint)
-            canvas.drawText("Firma Operador / TMG", 155f, firmaY + 14f, firmaLabelPaint)
+            if (esFactura) {
+                val filaTotH = obsH / 3f
+                canvas.drawRoundRect(totX, y, totX + totW, y + obsH, 6f, 6f, bordeGruesoPaint)
+                canvas.drawText("Neto", totX + 10f, y + 22f, labelInfoPaint)
+                canvas.drawText(FormatoCl.pesos(netoTotal), splitX + 8f, y + 22f, valorInfoPaint)
+                canvas.drawLine(totX, y + filaTotH, totX + totW, y + filaTotH, bordePaint)
 
-            canvas.drawLine(340f, firmaY, 540f, firmaY, firmaLinePaint)
-            canvas.drawText("Firma Cliente / Recepción Conforme", 440f, firmaY + 14f, firmaLabelPaint)
+                canvas.drawText("IVA 19%", totX + 10f, y + filaTotH + 22f, labelInfoPaint)
+                canvas.drawText(FormatoCl.pesos(ivaMonto), splitX + 8f, y + filaTotH + 22f, valorInfoPaint)
+
+                val yTotal = y + filaTotH * 2f
+                canvas.drawRect(totX + 1f, yTotal, totX + totW - 1f, y + obsH - 1f, amarilloFill)
+                canvas.drawLine(totX, yTotal, totX + totW, yTotal, bordeGruesoPaint)
+                canvas.drawLine(splitX, y, splitX, y + obsH, bordePaint)
+                canvas.drawText("Total", totX + 10f, yTotal + 22f, cajaTituloOscuroPaint)
+                canvas.drawText(FormatoCl.pesos(totalGeneral), splitX + 8f, yTotal + 22f, cajaTituloOscuroPaint)
+            } else {
+                val boletaH = 44f
+                val yBoletaTop = y + (obsH - boletaH) / 2f
+                canvas.drawRoundRect(totX, yBoletaTop, totX + totW, yBoletaTop + boletaH, 6f, 6f, bordeGruesoPaint)
+                canvas.drawRect(
+                    totX + 1f,
+                    yBoletaTop + 1f,
+                    totX + totW - 1f,
+                    yBoletaTop + boletaH - 1f,
+                    amarilloFill
+                )
+                canvas.drawLine(splitX, yBoletaTop, splitX, yBoletaTop + boletaH, bordeGruesoPaint)
+                val tyBoleta = yBoletaTop + boletaH * 0.63f
+                canvas.drawText("Total", totX + 10f, tyBoleta, cajaTituloOscuroPaint)
+                canvas.drawText(FormatoCl.pesos(netoTotal), splitX + 8f, tyBoleta, cajaTituloOscuroPaint)
+            }
+
+            dibujarFondoInferior(canvas)
 
             pdf.finishPage(page)
 
-            val fileName = "TMG_${tipoDocumento.name}_${FormatoCl.hoy().replace("/", "-")}.pdf"
+            val tipoArchivo = if (esFactura) "FACTURA" else "BOLETA"
+            val fileName = "TMG_${tipoArchivo}_${FormatoCl.hoy().replace("/", "-")}.pdf"
             val uri = guardarEnDescargas(fileName) { out -> pdf.writeTo(out) }
             pdf.close()
             uri
@@ -297,6 +597,12 @@ class PdfComprobanteGenerator(private val context: Context) {
         return Intent(Intent.ACTION_VIEW).apply {
             setDataAndType(uri, "application/pdf")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        }
+    }
+
+    fun abrirCarpetaDescargasIntent(): Intent {
+        return Intent(DownloadManager.ACTION_VIEW_DOWNLOADS).apply {
             addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         }
     }

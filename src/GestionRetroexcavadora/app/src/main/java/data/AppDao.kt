@@ -11,6 +11,8 @@ import androidx.room.Room
 import androidx.room.RoomDatabase
 import androidx.room.TypeConverters
 import androidx.room.Update
+import androidx.room.migration.Migration
+import androidx.sqlite.db.SupportSQLiteDatabase
 import kotlinx.coroutines.flow.Flow
 
 @Dao
@@ -29,6 +31,9 @@ interface TmgDao {
 
     @Query("SELECT * FROM clientes WHERE activo = 1 ORDER BY nombre ASC")
     fun observarClientesActivos(): Flow<List<ClienteEntity>>
+
+    @Query("SELECT COALESCE(MAX(id), 0) FROM reportes_diarios")
+    suspend fun obtenerUltimoIdReporte(): Long
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertarReporte(reporte: ReporteDiarioEntity): Long
@@ -71,9 +76,16 @@ interface TmgDao {
     ): List<ReporteConCliente>
 }
 
+val MIGRATION_3_4 = object : Migration(3, 4) {
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("ALTER TABLE clientes ADD COLUMN giro TEXT NOT NULL DEFAULT ''")
+        db.execSQL("ALTER TABLE clientes ADD COLUMN direccion TEXT NOT NULL DEFAULT ''")
+    }
+}
+
 @Database(
     entities = [ClienteEntity::class, ReporteDiarioEntity::class],
-    version = 2,
+    version = 4,
     exportSchema = false
 )
 @TypeConverters(Converters::class)
@@ -91,6 +103,7 @@ abstract class TmgDatabase : RoomDatabase() {
                     TmgDatabase::class.java,
                     "tmg_retroexcavadora.db"
                 )
+                    .addMigrations(MIGRATION_3_4)
                     .fallbackToDestructiveMigration()
                     .build()
                     .also { INSTANCE = it }

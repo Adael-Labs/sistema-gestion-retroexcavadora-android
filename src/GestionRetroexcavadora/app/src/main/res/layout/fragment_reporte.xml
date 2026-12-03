@@ -50,7 +50,7 @@
             android:orientation="vertical"
             android:padding="16dp">
 
-            <!-- Tarjeta 1: Trabajo y Cobro al Cliente -->
+            <!-- Tarjeta 1: Trabajo, Odómetro y Cobro al Cliente -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -66,53 +66,29 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Bloque oscuro superior estilo banner -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@color/tmg_header_dark"
                         android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="14dp">
+                        android:orientation="horizontal">
+
+                        <View
+                            android:layout_width="4dp"
+                            android:layout_height="32dp"
+                            android:background="@color/tmg_amber" />
 
                         <TextView
-                            android:layout_width="40dp"
-                            android:layout_height="40dp"
-                            android:background="@color/tmg_amber"
-                            android:gravity="center"
-                            android:importantForAccessibility="no"
-                            android:text="NR"
-                            android:textColor="@color/tmg_text_white"
-                            android:textSize="14sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
-                            android:layout_marginStart="12dp"
+                            android:layout_marginStart="10dp"
                             android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:text="OPERACIÓN Y FACTURACIÓN — TMG"
-                                android:textColor="@color/tmg_text_muted"
-                                android:textSize="11sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="wrap_content"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="DATOS DE FAENA Y COBRO"
-                                android:textColor="@color/tmg_text_white"
-                                android:textSize="16sp"
-                                android:textStyle="bold" />
-                        </LinearLayout>
+                            android:text="Datos de faena, odómetro y cobro"
+                            android:textColor="@color/tmg_text_dark"
+                            android:textSize="15sp"
+                            android:textStyle="bold" />
                     </LinearLayout>
 
-                    <!-- Selector de Fecha (Calendario para hoy o retroactivo) -->
+                    <!-- Selector de Fecha -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilFechaReporte"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
@@ -132,20 +108,22 @@
                             android:inputType="none" />
                     </com.google.android.material.textfield.TextInputLayout>
 
-                    <!-- Cliente -->
+                    <!-- Cliente (buscador por nombre o RUT) -->
                     <com.google.android.material.textfield.TextInputLayout
                         android:id="@+id/tilCliente"
                         style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:hint="Cliente">
+                        android:hint="Buscar o seleccionar cliente (nombre o RUT)"
+                        app:endIconMode="dropdown_menu">
 
                         <AutoCompleteTextView
                             android:id="@+id/actvCliente"
                             android:layout_width="match_parent"
                             android:layout_height="wrap_content"
-                            android:inputType="none" />
+                            android:completionThreshold="1"
+                            android:inputType="textCapWords|textNoSuggestions" />
                     </com.google.android.material.textfield.TextInputLayout>
 
                     <!-- Tipo de Documento -->
@@ -153,7 +131,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="12dp"
-                        android:text="Tipo de cobro / documento"
+                        android:text="Tipo de documento"
                         android:textColor="#374151"
                         android:textSize="12sp"
                         android:textStyle="bold" />
@@ -163,6 +141,7 @@
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
                         android:layout_marginTop="6dp"
+                        app:chipSpacingHorizontal="10dp"
                         app:selectionRequired="true"
                         app:singleSelection="true">
 
@@ -178,15 +157,8 @@
                             style="@style/Widget.Material3.Chip.Filter"
                             android:layout_width="wrap_content"
                             android:layout_height="wrap_content"
-                            android:text="Boleta" />
-
-                        <com.google.android.material.chip.Chip
-                            android:id="@+id/chipComprobante"
-                            style="@style/Widget.Material3.Chip.Filter"
-                            android:layout_width="wrap_content"
-                            android:layout_height="wrap_content"
                             android:checked="true"
-                            android:text="Comprobante" />
+                            android:text="Boleta" />
                     </com.google.android.material.chip.ChipGroup>
 
                     <!-- N° Reporte y Lugar -->
@@ -230,7 +202,7 @@
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
-                    <!-- Horas y Valor Hora -->
+                    <!-- Odómetro Inicial y Odómetro Final -->
                     <LinearLayout
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
@@ -239,44 +211,88 @@
                         android:orientation="horizontal">
 
                         <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/tilHoras"
+                            android:id="@+id/tilOdometroInicial"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginEnd="6dp"
                             android:layout_weight="1"
-                            android:hint="Horas">
+                            android:hint="Odómetro inicial">
 
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etHoras"
+                                android:id="@+id/etOdometroInicial"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="numberDecimal" />
                         </com.google.android.material.textfield.TextInputLayout>
 
                         <com.google.android.material.textfield.TextInputLayout
-                            android:id="@+id/tilValorHora"
+                            android:id="@+id/tilOdometroFinal"
                             style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
                             android:layout_width="0dp"
                             android:layout_height="wrap_content"
                             android:layout_marginStart="6dp"
                             android:layout_weight="1"
-                            android:hint="Valor hora ($)">
+                            android:hint="Odómetro final">
 
                             <com.google.android.material.textfield.TextInputEditText
-                                android:id="@+id/etValorHora"
+                                android:id="@+id/etOdometroFinal"
                                 android:layout_width="match_parent"
                                 android:layout_height="wrap_content"
                                 android:inputType="numberDecimal" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
 
-                    <!-- Subtotal calculado -->
+                    <!-- Valor hora / unidad -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilValorHora"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="Valor por hora / unidad odómetro ($)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etValorHora"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:inputType="numberDecimal" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Detalle de trabajos realizados (visible para el cliente) -->
+                    <com.google.android.material.textfield.TextInputLayout
+                        android:id="@+id/tilDetalleTrabajos"
+                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:hint="Detalle de trabajos realizados (ej: excavación zanja, nivelación, carga)">
+
+                        <com.google.android.material.textfield.TextInputEditText
+                            android:id="@+id/etDetalleTrabajos"
+                            android:layout_width="match_parent"
+                            android:layout_height="wrap_content"
+                            android:gravity="top"
+                            android:inputType="textMultiLine|textCapSentences"
+                            android:minLines="3" />
+                    </com.google.android.material.textfield.TextInputLayout>
+
+                    <!-- Resumen de odómetro calculado y subtotal -->
+                    <TextView
+                        android:id="@+id/tvOdometroCalculado"
+                        android:layout_width="match_parent"
+                        android:layout_height="wrap_content"
+                        android:layout_marginTop="12dp"
+                        android:text="Diferencia odómetro: 0.0"
+                        android:textColor="@color/tmg_text_muted"
+                        android:textSize="13sp"
+                        android:textStyle="bold" />
+
                     <TextView
                         android:id="@+id/tvSubtotalCalculado"
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:layout_marginTop="12dp"
+                        android:layout_marginTop="6dp"
                         android:background="#FEF3C7"
                         android:padding="10dp"
                         android:text="Subtotal cobro: $0"
@@ -286,7 +302,7 @@
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 
-            <!-- Tarjeta 2: Gasto Interno Petróleo (No sale en PDF del cliente) -->
+            <!-- Tarjeta 2: Gasto Interno Petróleo -->
             <com.google.android.material.card.MaterialCardView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
@@ -303,50 +319,13 @@
                     android:orientation="vertical"
                     android:padding="16dp">
 
-                    <!-- Bloque oscuro superior para control interno de petróleo -->
-                    <LinearLayout
+                    <TextView
                         android:layout_width="match_parent"
                         android:layout_height="wrap_content"
-                        android:background="@color/tmg_header_dark"
-                        android:gravity="center_vertical"
-                        android:orientation="horizontal"
-                        android:padding="12dp">
-
-                        <TextView
-                            android:layout_width="36dp"
-                            android:layout_height="36dp"
-                            android:background="@color/tmg_amber"
-                            android:gravity="center"
-                            android:importantForAccessibility="no"
-                            android:text="PT"
-                            android:textColor="@color/tmg_text_white"
-                            android:textSize="13sp"
-                            android:textStyle="bold" />
-
-                        <LinearLayout
-                            android:layout_width="0dp"
-                            android:layout_height="wrap_content"
-                            android:layout_marginStart="10dp"
-                            android:layout_weight="1"
-                            android:orientation="vertical">
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:text="CONTROL INTERNO DE PETRÓLEO (USO DEL DUEÑO)"
-                                android:textColor="@color/tmg_text_white"
-                                android:textSize="12sp"
-                                android:textStyle="bold" />
-
-                            <TextView
-                                android:layout_width="match_parent"
-                                android:layout_height="wrap_content"
-                                android:layout_marginTop="2dp"
-                                android:text="Solo se usa para ganancias y gastos internos. No aparece en el PDF del cliente."
-                                android:textColor="@color/tmg_text_muted"
-                                android:textSize="11sp" />
-                        </LinearLayout>
-                    </LinearLayout>
+                        android:text="Control interno de petróleo"
+                        android:textColor="@color/tmg_text_dark"
+                        android:textSize="14sp"
+                        android:textStyle="bold" />
 
                     <LinearLayout
                         android:layout_width="match_parent"
@@ -387,21 +366,6 @@
                                 android:inputType="numberDecimal" />
                         </com.google.android.material.textfield.TextInputLayout>
                     </LinearLayout>
-
-                    <com.google.android.material.textfield.TextInputLayout
-                        android:id="@+id/tilNotaInterna"
-                        style="@style/Widget.Material3.TextInputLayout.OutlinedBox"
-                        android:layout_width="match_parent"
-                        android:layout_height="wrap_content"
-                        android:layout_marginTop="10dp"
-                        android:hint="Nota interna (ej. bidón, estanque, observación)">
-
-                        <com.google.android.material.textfield.TextInputEditText
-                            android:id="@+id/etNotaInterna"
-                            android:layout_width="match_parent"
-                            android:layout_height="wrap_content"
-                            android:inputType="textCapSentences" />
-                    </com.google.android.material.textfield.TextInputLayout>
                 </LinearLayout>
             </com.google.android.material.card.MaterialCardView>
 

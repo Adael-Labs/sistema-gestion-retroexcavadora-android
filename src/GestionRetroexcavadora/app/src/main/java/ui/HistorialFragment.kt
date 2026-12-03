@@ -5,6 +5,8 @@ import android.view.LayoutInflater
 import android.view.View
 import android.view.ViewGroup
 import android.widget.ArrayAdapter
+import android.widget.LinearLayout
+import android.widget.TextView
 import android.widget.Toast
 import androidx.fragment.app.Fragment
 import androidx.lifecycle.lifecycleScope
@@ -18,6 +20,7 @@ import cl.retroexcavadora.gestion.databinding.FragmentHistorialBinding
 import cl.retroexcavadora.gestion.pdf.FormatoCl
 import cl.retroexcavadora.gestion.pdf.PdfComprobanteGenerator
 import com.google.android.material.datepicker.MaterialDatePicker
+import com.google.android.material.dialog.MaterialAlertDialogBuilder
 import kotlinx.coroutines.launch
 import java.util.Calendar
 import java.util.Locale
@@ -70,16 +73,19 @@ class HistorialFragment : Fragment() {
 
                 val adapter = ArrayAdapter(
                     requireContext(),
-                    android.R.layout.simple_spinner_dropdown_item,
+                    android.R.layout.simple_dropdown_item_1line,
                     opciones
                 )
-                binding.spClienteHistorial.adapter = adapter
+                binding.actvClienteHistorial.setAdapter(adapter)
             }
         }
     }
 
     private fun configurarRangoCalendarioHistorial() {
         val abrirSelector = {
+            val localeCl = Locale.forLanguageTag("es-CL")
+            Locale.setDefault(localeCl)
+
             val picker = MaterialDatePicker.Builder.dateRangePicker()
                 .setTitleText("Seleccionar rango de fechas")
                 .build()
@@ -113,8 +119,18 @@ class HistorialFragment : Fragment() {
 
     private fun obtenerClienteSeleccionado(): ClienteEntity? {
         if (clientesHistorial.isEmpty()) return null
-        val posicion = binding.spClienteHistorial.selectedItemPosition
-        return if (posicion in clientesHistorial.indices) clientesHistorial[posicion] else null
+        val texto = binding.actvClienteHistorial.text?.toString()?.trim().orEmpty()
+        if (texto.isEmpty()) return null
+
+        return clientesHistorial.firstOrNull { cliente ->
+            val etiqueta = "${cliente.nombre} (${cliente.rut})"
+            etiqueta.equals(texto, ignoreCase = true) ||
+                    cliente.nombre.equals(texto, ignoreCase = true) ||
+                    cliente.rut.equals(texto, ignoreCase = true)
+        } ?: clientesHistorial.firstOrNull { cliente ->
+            cliente.nombre.contains(texto, ignoreCase = true) ||
+                    cliente.rut.contains(texto, ignoreCase = true)
+        }
     }
 
     private fun parsearPeriodoMensual(texto: String): Pair<Long, Long>? {
@@ -212,6 +228,7 @@ class HistorialFragment : Fragment() {
                 reportesFiltradosActuales = items
 
                 if (items.isEmpty()) {
+                    renderizarListaReportes(emptyList())
                     binding.tvResumenEstadoPago.text = "Sin reportes en el rango seleccionado."
                     return@launch
                 }
@@ -219,6 +236,7 @@ class HistorialFragment : Fragment() {
                 val horasTotales = items.sumOf { it.reporte.horasTrabajadas }
                 val (neto, iva, total) = calcularEstadoPago(items, tipoDocumento)
                 binding.tvResumenEstadoPago.text = formatearResumen(neto, iva, total, horasTotales)
+                renderizarListaReportes(items)
             }
         }
 
@@ -245,6 +263,107 @@ class HistorialFragment : Fragment() {
 
             exportarPdfRango(cliente, obtenerTipoDocumento(), rango)
         }
+        binding.btnVerReportesCreados.setOnClickListener {
+            runCatching {
+                startActivity(pdfGenerator.abrirCarpetaDescargasIntent())
+            }.onFailure {
+                Toast.makeText(
+                    requireContext(),
+                    "No se pudo abrir la carpeta de reportes. Revisá Descargas en tu teléfono.",
+                    Toast.LENGTH_LONG
+                ).show()
+            }
+        }
+    }
+
+    private fun renderizarListaReportes(items: List<ReporteConCliente>) {
+        val contenedor = binding.llListaReportesHistorial
+        contenedor.removeAllViews()
+
+        if (items.isEmpty()) return
+
+        items.forEach { item ->
+            val rep = item.reporte
+            val fila = TextView(requireContext()).apply {
+                setBackgroundResource(R.color.bg_card_dark)
+                setTextColor(resources.getColor(R.color.text_primary, requireContext().theme))
+                textSize = 13f
+                setPadding(36, 28, 36, 28)
+
+                layoutParams = LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.MATCH_PARENT,
+                    ViewGroup.LayoutParams.WRAP_CONTENT
+                ).apply {
+                    bottomMargin = 16
+                }
+
+                val monto = if (rep.subtotalCobro > 0.0) {
+                    rep.subtotalCobro
+                } else {
+                    rep.horasTrabajadas * rep.valorHora
+                }
+                val fechaTxt = FormatoCl.fecha(rep.fechaMillis)
+                val resumenTrabajo = rep.detalleTrabajos.ifBlank {
+                    rep.lugarFaena.ifBlank { "Trabajo de retroexcavadora" }
+                }
+
+                text = "$fechaTxt · ${rep.numeroReporte}\n" +
+                        "$resumenTrabajo (${String.format(Locale.US, "%.1f", rep.horasTrabajadas)} hrs)\n" +
+                        "Total neto: ${FormatoCl.pesos(monto)} — Toca para ver detalle"
+
+                setOnClickListener {
+                    mostrarDetalleReporte(item)
+                }
+            }
+            contenedor.addView(fila)
+        }
+    }
+
+    private fun mostrarDetalleReporte(item: ReporteConCliente) {
+        val rep = item.reporte
+        val difOdometro = (rep.odometroFinal - rep.odometroInicial).coerceAtLeast(0.0)
+        val monto = if (rep.subtotalCobro > 0.0) {
+            rep.subtotalCobro
+        } else {
+            rep.horasTrabajadas * rep.valorHora
+        }
+
+        val detalle = buildString {
+            appendLine("Cliente: ${item.clienteNombre} (${item.clienteRut})")
+            appendLine("Fecha: ${FormatoCl.fecha(rep.fechaMillis)}")
+            appendLine("N° Reporte: ${rep.numeroReporte}")
+            if (rep.lugarFaena.isNotBlank()) appendLine("Lugar / Faena: ${rep.lugarFaena}")
+            appendLine("Odómetro inicial: ${rep.odometroInicial}")
+            appendLine("Odómetro final: ${rep.odometroFinal}")
+            appendLine("Diferencia odómetro: ${String.format(Locale.US, "%.1f", difOdometro)}")
+            appendLine("Horas trabajadas: ${String.format(Locale.US, "%.1f", rep.horasTrabajadas)}")
+            appendLine("Valor hora: ${FormatoCl.pesos(rep.valorHora)}")
+            appendLine("Subtotal cobro: ${FormatoCl.pesos(monto)}")
+            if (rep.litrosPetroleo > 0.0 || rep.costoPetroleo > 0.0) {
+                appendLine("Petróleo: ${rep.litrosPetroleo} L (${FormatoCl.pesos(rep.costoPetroleo)})")
+            }
+            appendLine("Detalle trabajos: ${rep.detalleTrabajos.ifBlank { "Sin detalle registrado" }}")
+            if (rep.notaInterna.isNotBlank()) appendLine("Nota interna: ${rep.notaInterna}")
+        }
+
+        MaterialAlertDialogBuilder(requireContext())
+            .setTitle("Detalle de reporte")
+            .setMessage(detalle.trim())
+            .setPositiveButton("Volver", null)
+            .setNeutralButton("Exportar PDF") { _, _ ->
+                val cliente = clientesHistorial.firstOrNull { it.id == rep.clienteId }
+                    ?: ClienteEntity(
+                        id = rep.clienteId,
+                        nombre = item.clienteNombre,
+                        rut = item.clienteRut
+                    )
+                exportarPdfRango(
+                    cliente = cliente,
+                    tipoDocumento = obtenerTipoDocumento(),
+                    rango = FormatoCl.inicioDiaUtc(rep.fechaMillis) to FormatoCl.finDiaUtc(rep.fechaMillis)
+                )
+            }
+            .show()
     }
 
     private fun exportarPdfRango(
@@ -269,6 +388,9 @@ class HistorialFragment : Fragment() {
             val resultado = pdfGenerator.generarYGuardar(
                 clienteNombre = cliente.nombre,
                 clienteRut = cliente.rut,
+                clienteGiro = cliente.giro.ifBlank { "-" },
+                clienteDireccion = cliente.direccion.ifBlank { "-" },
+                clienteTelefono = cliente.telefono.ifBlank { "-" },
                 fechaInicioMillis = rango.first,
                 fechaFinMillis = rango.second,
                 tipoDocumento = tipoDocumento,

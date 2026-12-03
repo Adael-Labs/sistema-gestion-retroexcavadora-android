@@ -37,18 +37,19 @@ Vista general de las pantallas propuestas para la **v1.0**:
 
 ![Mockups Gestión Retroexcavadora v1.0](docs/mockups/mockups_v1.png)
 
-## Estructura base del repositorio
 
-```text
-├── docs/
-│   ├── diagramas/
-│   │   ├── uml_casos_uso.png
-│   │   ├── uml_casos_uso.drawio
-│   │   ├── modelo_er.png
-│   │   ├── modelo_er.drawio
-│   │   ├── arquitectura_android.png
-│   │   └── arquitectura_android.drawio
-│   └── mockups/
-│       └── mockups_v1.png
-├── .gitignore
-└── README.md
+## Factura y Boleta que genera la App.
+
+Esta aplicación genera de manera automatizada una Factura o Boleta, 
+con los datos del cliente, el odometro que registra la maquina, además
+de el servicio realizado las horas trabajadas, etc. 
+
+* ** Diseño de la Factura (Muestra):**
+  ![Factura](docs/recibos/Factura.png)
+
+* ** Diseño de la Boleta (Muestra):**
+  ![Boleta](docs/recibos/boleta.png)
+
+Sistema y diseño habiertos a cambios
+## Autoría
+Desarrollado por Cristopher Sandoval (2026). Todos los derechos reservados, salvo indicación expresa en `LICENSE`.

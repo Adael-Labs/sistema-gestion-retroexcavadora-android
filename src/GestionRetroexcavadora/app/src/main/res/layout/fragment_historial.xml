@@ -12,30 +12,23 @@
         android:orientation="vertical"
         android:padding="16dp">
 
-        <!-- Bloque oscuro superior estilo banner -->
+        <!-- Título principal de pantalla (no parece botón) -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:background="@color/tmg_header_dark"
             android:gravity="center_vertical"
             android:orientation="horizontal"
-            android:padding="14dp">
+            android:paddingVertical="4dp">
 
-            <TextView
-                android:layout_width="40dp"
-                android:layout_height="40dp"
-                android:background="@color/tmg_amber"
-                android:gravity="center"
-                android:importantForAccessibility="no"
-                android:text="HS"
-                android:textColor="@color/tmg_text_white"
-                android:textSize="14sp"
-                android:textStyle="bold" />
+            <View
+                android:layout_width="4dp"
+                android:layout_height="36dp"
+                android:background="@color/tmg_amber" />
 
             <LinearLayout
                 android:layout_width="0dp"
                 android:layout_height="wrap_content"
-                android:layout_marginStart="12dp"
+                android:layout_marginStart="10dp"
                 android:layout_weight="1"
                 android:orientation="vertical">
 
@@ -51,9 +44,9 @@
                     android:layout_width="wrap_content"
                     android:layout_height="wrap_content"
                     android:layout_marginTop="2dp"
-                    android:text="EMISIÓN DE DOCUMENTOS Y PDF"
-                    android:textColor="@color/tmg_text_white"
-                    android:textSize="16sp"
+                    android:text="Emisión de documentos y PDF"
+                    android:textColor="@color/tmg_text_dark"
+                    android:textSize="17sp"
                     android:textStyle="bold" />
             </LinearLayout>
         </LinearLayout>
@@ -61,18 +54,28 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:text="Cliente"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
 
-        <Spinner
-            android:id="@+id/spClienteHistorial"
+        <!-- Buscador / selector de cliente en Historial -->
+        <com.google.android.material.textfield.TextInputLayout
+            android:id="@+id/tilClienteHistorial"
+            style="@style/Widget.Material3.TextInputLayout.OutlinedBox.ExposedDropdownMenu"
             android:layout_width="match_parent"
-            android:layout_height="48dp"
-            android:layout_marginTop="4dp"
-            android:background="@color/bg_input_dark"
-            android:paddingHorizontal="12dp" />
+            android:layout_height="wrap_content"
+            android:layout_marginTop="10dp"
+            android:hint="Buscar cliente (nombre o RUT)"
+            app:endIconMode="dropdown_menu">
+
+            <AutoCompleteTextView
+                android:id="@+id/actvClienteHistorial"
+                android:layout_width="match_parent"
+                android:layout_height="wrap_content"
+                android:completionThreshold="1"
+                android:inputType="textCapWords|textNoSuggestions" />
+        </com.google.android.material.textfield.TextInputLayout>
 
         <!-- Filtro rápido por mes (MM/yyyy) -->
         <EditText
@@ -87,51 +90,29 @@
             android:textColor="@color/text_primary"
             android:textColorHint="@color/text_secondary" />
 
-        <!-- Filtro por rango en calendario -->
+        <!-- Tarjeta de filtro por rango en calendario -->
         <LinearLayout
             android:layout_width="match_parent"
             android:layout_height="wrap_content"
-            android:layout_marginTop="10dp"
+            android:layout_marginTop="12dp"
             android:background="@color/bg_card_dark"
             android:orientation="vertical"
-            android:padding="12dp">
+            android:padding="14dp">
 
-            <LinearLayout
+            <!-- Subtítulo de sección limpio (no parece botón) -->
+            <TextView
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:background="@color/tmg_header_dark"
-                android:gravity="center_vertical"
-                android:orientation="horizontal"
-                android:paddingHorizontal="12dp"
-                android:paddingVertical="10dp">
-
-                <TextView
-                    android:layout_width="32dp"
-                    android:layout_height="32dp"
-                    android:background="@color/tmg_amber"
-                    android:gravity="center"
-                    android:importantForAccessibility="no"
-                    android:text="RG"
-                    android:textColor="@color/tmg_text_white"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-
-                <TextView
-                    android:layout_width="0dp"
-                    android:layout_height="wrap_content"
-                    android:layout_marginStart="10dp"
-                    android:layout_weight="1"
-                    android:text="FILTRO POR RANGO EN CALENDARIO"
-                    android:textColor="@color/tmg_text_white"
-                    android:textSize="12sp"
-                    android:textStyle="bold" />
-            </LinearLayout>
+                android:text="Filtro por rango en calendario"
+                android:textColor="@color/amber_primary"
+                android:textSize="13sp"
+                android:textStyle="bold" />
 
             <TextView
                 android:id="@+id/tvRangoCalendarioHistorial"
                 android:layout_width="match_parent"
                 android:layout_height="wrap_content"
-                android:layout_marginTop="10dp"
+                android:layout_marginTop="8dp"
                 android:text="Rango calendario: sin seleccionar (usa MM/yyyy o elige rango)"
                 android:textColor="@color/text_secondary"
                 android:textSize="12sp" />
@@ -139,7 +120,7 @@
             <Button
                 android:id="@+id/btnSeleccionarRangoHistorial"
                 android:layout_width="match_parent"
-                android:layout_height="46dp"
+                android:layout_height="48dp"
                 android:layout_marginTop="10dp"
                 android:backgroundTint="@color/tmg_header_dark"
                 android:text="Elegir Rango en Calendario"
@@ -151,7 +132,7 @@
         <TextView
             android:layout_width="wrap_content"
             android:layout_height="wrap_content"
-            android:layout_marginTop="12dp"
+            android:layout_marginTop="14dp"
             android:text="Tipo de documento"
             android:textColor="@color/text_secondary"
             android:textSize="12sp" />
@@ -181,25 +162,17 @@
                 android:text="Boleta"
                 android:textColor="@color/text_primary" />
 
-            <RadioButton
-                android:id="@+id/rbComprobante"
-                android:layout_width="0dp"
-                android:layout_height="wrap_content"
-                android:layout_weight="1.2"
-                android:buttonTint="@color/amber_primary"
-                android:checked="true"
-                android:text="Comprobante"
-                android:textColor="@color/text_primary" />
+
         </RadioGroup>
 
         <Button
             android:id="@+id/btnCalcularEstado"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
-            android:layout_marginTop="10dp"
+            android:layout_height="52dp"
+            android:layout_marginTop="12dp"
             android:backgroundTint="@color/amber_primary"
-            android:text="Calcular Estado de Pago"
-            android:textColor="@color/text_on_amber"
+            android:text="Calcular Total y Horas"
+            android:textColor="@color/ic_launcher_background"
             android:textStyle="bold" />
 
         <LinearLayout
@@ -218,16 +191,33 @@
                 android:textColor="@color/text_primary"
                 android:textSize="14sp" />
         </LinearLayout>
-
+        <LinearLayout
+            android:id="@+id/llListaReportesHistorial"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="12dp"
+            android:orientation="vertical" />
         <Button
             android:id="@+id/btnGenerarPdf"
             android:layout_width="match_parent"
-            android:layout_height="50dp"
+            android:layout_height="52dp"
             android:layout_marginTop="10dp"
-            android:backgroundTint="@color/bg_input_dark"
+            android:backgroundTint="@color/tmg_header_dark"
             android:text="Exportar Documento a PDF"
             android:textColor="@color/amber_primary"
             android:textStyle="bold" />
+        <com.google.android.material.button.MaterialButton
+            android:id="@+id/btnVerReportesCreados"
+            style="@style/Widget.MaterialComponents.Button.OutlinedButton"
+            android:layout_width="match_parent"
+            android:layout_height="wrap_content"
+            android:layout_marginTop="8dp"
+            android:minHeight="48dp"
+            android:text="Ver reportes creados"
+            android:textAllCaps="false"
+            app:cornerRadius="24dp"
+            app:strokeColor="#9AA3B2"
+            app:strokeWidth="1dp" />
 
     </LinearLayout>
 </ScrollView>

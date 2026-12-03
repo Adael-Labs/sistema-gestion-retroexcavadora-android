@@ -65,7 +65,8 @@ class ClientesFragment : Fragment() {
             val nombre = binding.etNombreCliente.text?.toString()?.trim().orEmpty()
             val rut = binding.etRutCliente.text?.toString()?.trim().orEmpty()
             val telefono = binding.etTelefonoCliente.text?.toString()?.trim().orEmpty()
-            val faenaHabitual = binding.etDireccionCliente.text?.toString()?.trim().orEmpty()
+            val direccion = binding.etDireccionCliente.text?.toString()?.trim().orEmpty()
+            val giro = binding.etGiroCliente.text?.toString()?.trim().orEmpty()
             val tarifaTexto = binding.etCorreoCliente.text?.toString()?.trim().orEmpty()
             val tarifaHora = tarifaTexto.toDoubleOrNull() ?: 35000.0
 
@@ -80,7 +81,9 @@ class ClientesFragment : Fragment() {
                         nombre = nombre,
                         rut = rut,
                         telefono = telefono,
-                        faenaHabitual = faenaHabitual,
+                        giro = giro,
+                        direccion = direccion,
+                        faenaHabitual = "",
                         tarifaHoraDefault = tarifaHora,
                         activo = true
                     )
@@ -125,6 +128,7 @@ class ClientesFragment : Fragment() {
         binding.etRutCliente.text?.clear()
         binding.etTelefonoCliente.text?.clear()
         binding.etDireccionCliente.text?.clear()
+        binding.etGiroCliente.text?.clear()
         binding.etCorreoCliente.text?.clear()
     }
 
@@ -145,7 +149,8 @@ class ClientesFragment : Fragment() {
             todosLosClientes.filter {
                 it.nombre.contains(filtro, ignoreCase = true) ||
                         it.rut.contains(filtro, ignoreCase = true) ||
-                        it.faenaHabitual.contains(filtro, ignoreCase = true)
+                        it.giro.contains(filtro, ignoreCase = true) ||
+                        it.direccion.contains(filtro, ignoreCase = true)
             }
         }
 
@@ -202,7 +207,8 @@ class ClientesFragment : Fragment() {
         val detalle = buildString {
             append("RUT: ${cliente.rut}")
             if (cliente.telefono.isNotBlank()) append(" • Tel: ${cliente.telefono}")
-            if (cliente.faenaHabitual.isNotBlank()) append("\nFaena: ${cliente.faenaHabitual}")
+            if (cliente.giro.isNotBlank()) append("\nGiro: ${cliente.giro}")
+            if (cliente.direccion.isNotBlank()) append("\nDirección: ${cliente.direccion}")
             append("\nTarifa base: $${cliente.tarifaHoraDefault.toInt()}/hr")
         }
 
@@ -239,7 +245,6 @@ class ClientesFragment : Fragment() {
             setOnClickListener { confirmarEliminarCliente(cliente) }
         }
 
-
         filaBotones.addView(btnEditar)
         filaBotones.addView(btnEliminar)
 
@@ -271,9 +276,13 @@ class ClientesFragment : Fragment() {
             hint = "Teléfono"
             setText(cliente.telefono)
         }
-        val etFaena = EditText(ctx).apply {
-            hint = "Faena habitual"
-            setText(cliente.faenaHabitual)
+        val etGiro = EditText(ctx).apply {
+            hint = "Giro"
+            setText(cliente.giro)
+        }
+        val etDireccion = EditText(ctx).apply {
+            hint = "Dirección"
+            setText(cliente.direccion)
         }
         val etTarifa = EditText(ctx).apply {
             hint = "Tarifa por hora (CLP)"
@@ -284,7 +293,8 @@ class ClientesFragment : Fragment() {
         layout.addView(etNombre)
         layout.addView(etRut)
         layout.addView(etTelefono)
-        layout.addView(etFaena)
+        layout.addView(etGiro)
+        layout.addView(etDireccion)
         layout.addView(etTarifa)
 
         AlertDialog.Builder(ctx)
@@ -302,7 +312,9 @@ class ClientesFragment : Fragment() {
                     nombre = nuevoNombre,
                     rut = nuevoRut,
                     telefono = etTelefono.text.toString().trim(),
-                    faenaHabitual = etFaena.text.toString().trim(),
+                    giro = etGiro.text.toString().trim(),
+                    direccion = etDireccion.text.toString().trim(),
+                    faenaHabitual = "",
                     tarifaHoraDefault = nuevaTarifa
                 )
                 viewLifecycleOwner.lifecycleScope.launch {
